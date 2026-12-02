@@ -1,48 +1,48 @@
 # DFIRIA
 
-Plataforma de agentes de IA para **respuesta a incidentes, threat hunting y análisis forense digital (DFIR)**.
+AI agent platform for **incident response, threat hunting and digital forensics (DFIR)**.
 
-DFIRIA es una adaptación de [ARTEX](https://github.com/BaaRai/ARTEX) —un framework de pentesting autónomo— reorientada a la **defensa**: en lugar de buscar y explotar vulnerabilidades, reconstruye lo ocurrido en un incidente, acota su alcance y propone contención, con un operador humano siempre al mando.
+DFIRIA is an adaptation of [ARTEX](https://github.com/BaaRai/ARTEX) —an autonomous pentesting framework— repurposed for **defense**: instead of finding and exploiting vulnerabilities, it reconstructs what happened during an incident, scopes its impact and proposes containment, with a human operator always in control.
 
-> ⚠️ **Estado: en desarrollo temprano.** Este repositorio contiene, por ahora, la documentación del proyecto y la primera funcionalidad propia (tablero de peticiones al operador) en forma de parche sobre ARTEX. El código base de ARTEX **no** se ha importado aún.
+> ⚠️ **Status: early development.** For now this repository holds the project documentation and the first in-house feature (operator request board) as a patch over ARTEX. The ARTEX codebase has **not** been imported yet.
 
 ---
 
 ## Idea
 
-Un portal donde el analista define el caso y los accesos (cuentas de Windows o Linux, Microsoft Sentinel, Defender u otro EDR), y un conjunto de agentes coordinados investiga sobre esa información: parten de una hipótesis, consultan donde tienen acceso y piden lo que les falta.
+A portal where the analyst defines the case and the accesses (Windows or Linux accounts, Microsoft Sentinel, Defender or any other EDR), and a set of coordinated agents investigates on that information: they start from a hypothesis, query wherever they have access and request what they are missing.
 
-El diseño que se hereda de ARTEX:
+The design inherited from ARTEX:
 
-- **Planificador + trabajadores:** un agente reparte intenciones y varios las ejecutan con herramientas reales.
-- **Doble grafo:** separa la exploración de cada tarea de un grafo compartido de activos (aquí: equipos, cuentas e IoC del caso).
-- **Puerta de aprobación:** toda acción que escriba requiere aprobación humana.
-- **Almacén de secretos cifrado** y **sandbox por tarea** en contenedores desechables.
+- **Planner + workers:** one agent dispatches intents and several execute them with real tools.
+- **Dual graph:** separates each task's exploration from a shared asset graph (here: hosts, accounts and IoCs of the case).
+- **Approval gate:** every write action requires human approval.
+- **Encrypted secret store** and a **per-task sandbox** in disposable containers.
 
-## Primera funcionalidad: tablero de peticiones al operador
+## First feature: operator request board
 
-Lo que una investigación necesita de la persona, en un solo sitio y respondido de forma asíncrona, **sin detener** a los agentes:
+Everything an investigation needs from the person, in one place and answered asynchronously, **without pausing** the agents:
 
-- **Accesos:** desde la primera descripción del incidente, el agente lista los accesos que hacen falta (sistema, privilegio mínimo, para qué), para que el operador los gestione con el cliente.
-- **Preguntas de contexto:** las dudas que solo una persona puede resolver — _«¿Se reinició el servidor X a propósito a las 03:10?»_, _«¿A quién pertenece la cuenta Y y qué rol tiene?»_.
-- Cada respuesta vuelve a los agentes como indicación del operador en la siguiente ronda.
+- **Accesses:** from the first incident description, the agent lists the accesses it needs (system, least privilege, what for), so the operator can obtain them from the client.
+- **Context questions:** the questions only a person can answer — _"Was server X rebooted on purpose at 03:10?"_, _"Who owns account Y and what is its role?"_.
+- Each answer returns to the agents as an operator instruction on their next round.
 
-Implementación en [`patches/dfiria-01-peticiones-al-operador.patch`](patches/).
+Implementation in [`patches/dfiria-01-peticiones-al-operador.patch`](patches/).
 
-## Hoja de ruta
+## Roadmap
 
-- [x] Tablero de peticiones al operador (accesos + preguntas de contexto)
-- [ ] Prompts DFIR de los agentes y validación del objetivo
-- [ ] Intermediario de credenciales (inyectarlas sin exponerlas al modelo)
-- [ ] Conectores: Microsoft Sentinel y Defender (KQL), Entra, primer EDR
-- [ ] Imagen de análisis: Hayabusa, Chainsaw, Plaso, Volatility, YARA, Sigma
-- [ ] Línea temporal, hash de evidencias y cadena de custodia
-- [ ] Interfaz en español
+- [x] Operator request board (accesses + context questions)
+- [ ] DFIR agent prompts and goal validation
+- [ ] Credential broker (inject credentials without exposing them to the model)
+- [ ] Connectors: Microsoft Sentinel and Defender (KQL), Entra, first EDR
+- [ ] Analysis image: Hayabusa, Chainsaw, Plaso, Volatility, YARA, Sigma
+- [ ] Timeline, evidence hashing and chain of custody
+- [ ] Spanish UI
 
-## Uso previsto
+## Intended use
 
-DFIRIA es una herramienta **defensiva**, para usar únicamente sobre sistemas **propios o cuando se cuenta con autorización explícita** del titular (un encargo de respuesta a incidentes, los activos de la propia organización o un laboratorio aislado). Las credenciales y la telemetría de un cliente son datos sensibles: la herramienta se despliega en una máquina dedicada, registra cada consulta por caso y nunca instala nada en los equipos del cliente.
+DFIRIA is a **defensive** tool, to be used only against systems you **own or are explicitly authorized** to work on by their owner (an incident response engagement, your own organization's assets, or an isolated lab). A client's credentials and telemetry are sensitive data: the tool runs on a dedicated machine, logs every query per case, and never installs anything on the client's hosts.
 
-## Licencia y atribución
+## License and attribution
 
-Obra derivada de **[ARTEX](https://github.com/BaaRai/ARTEX)**, bajo **GNU AGPL-3.0** (ver [`LICENSE`](LICENSE) y [`NOTICE`](NOTICE)). La AGPL exige que, si se ofrece una versión modificada a usuarios a través de la red, se publique a esos usuarios el código fuente completo.
+Derivative work of **[ARTEX](https://github.com/BaaRai/ARTEX)**, under **GNU AGPL-3.0** (see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)). The AGPL requires that, if you offer a modified version to users over a network, you make the complete source code available to those users.
