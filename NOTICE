@@ -1,0 +1,17 @@
+DFIRIA
+======
+
+Este proyecto es una obra derivada de ARTEX.
+
+  ARTEX — https://github.com/BaaRai/ARTEX
+  Autor original: Autumn-27 — https://github.com/Autumn-27/norma (SDK «norma»)
+  Licencia: GNU Affero General Public License v3.0 (AGPL-3.0)
+
+DFIRIA reutiliza la arquitectura y parte del código de ARTEX con un propósito
+distinto: respuesta a incidentes, threat hunting y análisis forense digital
+(DFIR), no auditoría ofensiva.
+
+De acuerdo con la AGPL-3.0, este repositorio conserva la licencia original
+(fichero LICENSE) y la atribución al proyecto del que deriva. Cualquier
+modificación ofrecida a usuarios a través de la red debe publicar su código
+fuente completo a esos usuarios.

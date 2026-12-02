@@ -1,0 +1,12 @@
+# Datos de ejecución y secretos — nunca se suben
+/data/
+*.key
+secret.key
+jwt.key
+.env
+.env.*
+# Build
+/server/webui/dist/
+/web/node_modules/
+/web/out/
+*.log
