@@ -6,6 +6,14 @@ Este proyecto es una obra derivada de ARTEX.
   ARTEX — https://github.com/BaaRai/ARTEX
   Autor original: Autumn-27 — https://github.com/Autumn-27/norma (SDK «norma»)
   Licencia: GNU Affero General Public License v3.0 (AGPL-3.0)
+  Base del fork: commit bf12c43e4dcede7fa5e1b9d65d98e711436242ca (2026-12-02)
+  README original de ARTEX: docs/ARTEX-README.md
+
+Cambios respecto a esa base al importarla: eliminados los workflows bot.yml y
+release.yml (y .github/scripts/bot.sh), screenshots/ y
+docs/install-video-script.md; valores por defecto de .env.example y
+config.example.json sustituidos por placeholders. skills/edr-bypass-re/ no se
+importa (export-ignore en el .gitattributes de ARTEX).
 
 DFIRIA reutiliza la arquitectura y parte del código de ARTEX con un propósito
 distinto: respuesta a incidentes, threat hunting y análisis forense digital

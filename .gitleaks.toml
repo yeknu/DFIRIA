@@ -1,0 +1,29 @@
+# Configuración de gitleaks para DFIRIA.
+# Se usan TODAS las reglas por defecto de gitleaks. La allowlist solo exime los
+# valores sintéticos EXACTOS de los tests heredados de ARTEX (bf12c43). Cualquier
+# otro valor, en cualquier fichero (tests incluidos), sigue bloqueando el commit.
+# Nota: no se usa `paths` + `condition = "AND"`: en gitleaks 8.30 la ruta sola
+# ya eximía todo el fichero.
+title = "DFIRIA gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Valores sintéticos de los tests de ARTEX (enmascarado/redacción de secretos)"
+regexTarget = "match"
+regexes = [
+  '''0123456789abcdef0123456789abcdef(0123456789abcdef0123456789abcdef)?''',
+  '''MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=''',
+  '''AKIAABCDEFGHIJKLMNOP''',
+  '''ghp_1234567890abcdefghijABCDEFGHIJ012345''',
+  '''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjMifQ\.c2lnbmF0dXJlX3ZhbHVl''',
+  '''admin:Winter2026!''',
+  '''admin:1234 ''',
+  '''X-Key: tool-cmd-plain''',
+  '''access_token=abcdef123456''',
+  '''SEC(test|abcdef)123456''',
+  '''LEAKPROBE0123456789abcdef''',
+  '''=leading-equals''',
+  '''legacy-key-0123456789abcdefghijkl''',
+]
