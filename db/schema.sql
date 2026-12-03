@@ -1440,6 +1440,33 @@ CREATE TABLE IF NOT EXISTS task_credentials (
     UNIQUE (task_id, domain, username)
 );
 
+-- Operator requests (DFIRIA): what an investigation needs from the human
+-- operator, kept on one per-task board and answered asynchronously. kind=access
+-- is an access the agents need (an admin account, an EDR/SIEM API, a log
+-- export); kind=question is a context question only a person can answer ("was
+-- server X rebooted on purpose at 03:10?", "who owns account Y and what is
+-- their role?"). Recording a request never pauses a run: agents keep working on
+-- what they can reach and read the answers on later rounds.
+CREATE TABLE IF NOT EXISTS task_operator_requests (
+    id          BIGSERIAL PRIMARY KEY,
+    task_id     BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL CHECK (kind IN ('access','question')),
+    subject     TEXT NOT NULL,
+    detail      TEXT NOT NULL DEFAULT '',
+    access_type TEXT NOT NULL DEFAULT '',
+    priority    TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('blocking','high','normal')),
+    status      TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','answered','granted','denied','dismissed')),
+    answer      TEXT NOT NULL DEFAULT '',
+    asked_by    TEXT NOT NULL DEFAULT '',
+    intent_id   BIGINT NOT NULL DEFAULT 0,
+    fingerprint TEXT NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    answered_at TIMESTAMPTZ,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (task_id, fingerprint)
+);
+CREATE INDEX IF NOT EXISTS task_operator_requests_task_status ON task_operator_requests (task_id, status);
+
 ALTER TABLE task_intercept_rules ADD COLUMN IF NOT EXISTS action TEXT NOT NULL DEFAULT 'block';
 DROP TRIGGER IF EXISTS trg_task_intercept_rules_upd ON task_intercept_rules;
 CREATE TRIGGER trg_task_intercept_rules_upd BEFORE UPDATE ON task_intercept_rules

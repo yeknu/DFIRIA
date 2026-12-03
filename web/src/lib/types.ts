@@ -1967,3 +1967,24 @@ export interface SharedBrowserInput {
   text?: string;
   keyCode?: number;
 }
+
+// Operator requests (DFIRIA): accesses and context questions the investigation
+// needs from the human operator, answered asynchronously on the Requests tab.
+export type OperatorRequestStatus = "open" | "answered" | "granted" | "denied" | "dismissed";
+
+export type OperatorRequest = {
+  id: number;
+  task_id: number;
+  kind: "access" | "question";
+  subject: string;
+  detail?: string;
+  access_type?: string;
+  priority: "blocking" | "high" | "normal";
+  status: OperatorRequestStatus;
+  answer?: string;
+  asked_by?: string;
+  intent_id?: number;
+  created_at: string;
+  answered_at?: string;
+  updated_at: string;
+};

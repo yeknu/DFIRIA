@@ -813,6 +813,10 @@ func (t *ToolSet) graphOverviewDataFor(ctx context.Context, planning bool) map[s
 		out["task_credentials"] = creds
 		out["task_credentials_note"] = "test accounts for this task; use the matching entry for authenticated testing instead of registering a new account; entries with an empty password mean you must register that account first (strong unique password) and record it via save_task_credential; ALWAYS record accounts you register via save_task_credential"
 	}
+	if reqs := t.operatorRequestOverview(); reqs != nil {
+		out["operator_requests"] = reqs
+		out["operator_requests_note"] = operatorRequestOverviewNote
+	}
 	return out
 }
 
@@ -2888,6 +2892,9 @@ func (t *ToolSet) PlannerTools() []actool.CoreTool {
 		// list_untested_assets: query untested assets in this task's scope on demand
 		// (by type + paginated), and decide on supplementary testing yourself.
 		t.listUntestedAssets(),
+		// Operator board (DFIRIA): accesses and context questions for the human
+		// operator, answered asynchronously.
+		t.requestAccess(), t.askCaseQuestion(), t.listOperatorRequests(),
 	}
 }
 

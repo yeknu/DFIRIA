@@ -55,7 +55,7 @@ func builtinToolsByAgent() map[string][]actool.CoreTool {
 		// uses them to write the decomposed goals and extracted operation constraints
 		// into the store. Shares the same managed tools with mainagent; the web UI can
 		// edit description/schema and check them per agent.
-		"goals": {ts.setGoals(), ts.setConstraints()},
+		"goals": {ts.setGoals(), ts.setConstraints(), ts.requestAccess(), ts.askCaseQuestion()},
 		// auto binds the orchestration/goal/constraint + finding/asset tools by default;
 		// other domain tools can be checked on demand in the UI.
 		// New databases are seeded from here; old databases are migrated by seedAutoDefaultBindings

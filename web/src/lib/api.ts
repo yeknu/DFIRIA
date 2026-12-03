@@ -74,6 +74,8 @@ import type {
   NotificationDelivery,
   NotificationFilter,
   NotificationMeta,
+  OperatorRequest,
+  OperatorRequestStatus,
   PromptVar,
   PromptVersion,
   SessionTokenUsage,
@@ -359,6 +361,10 @@ export const api = {
   addTaskCredential: (id: string, input: TaskCredentialInput) =>
     post<TaskCredential>(`/tasks/${id}/credentials`, input),
   deleteTaskCredential: (id: string, cid: number) => del(`/tasks/${id}/credentials/${cid}`),
+  operatorRequests: (id: string) => get<OperatorRequest[]>(`/tasks/${id}/operator-requests`).then((r) => arr(r)),
+  resolveOperatorRequest: (id: string, rid: number, status: OperatorRequestStatus, answer: string) =>
+    post<OperatorRequest>(`/tasks/${id}/operator-requests/${rid}/resolve`, { status, answer }),
+  deleteOperatorRequest: (id: string, rid: number) => del(`/tasks/${id}/operator-requests/${rid}`),
   renameTaskCategory: (id: number, name: string) => patch<TaskCategory>(`/task-categories/${id}`, { name }),
   deleteTaskCategory: (id: number) => del<{ deleted: number }>(`/task-categories/${id}`),
   updateTaskCategory: (taskId: string, categoryId?: number) =>

@@ -48,6 +48,10 @@ const (
 )
 
 // envelopeOverview is a hand-built graph_overview snapshot with every field kind.
+// envOperatorRequest is the agent-written subject of a request on the operator's
+// board: derived text, inside a frame.
+const envOperatorRequest = "ENV-OPERATOR-REQUEST was DC01 rebooted on purpose?"
+
 func envelopeOverview() map[string]any {
 	return map[string]any{
 		"task":  map[string]any{"description": "operator task", "goal": envGoal},
@@ -62,6 +66,10 @@ func envelopeOverview() map[string]any {
 		"cold_digests":  []map[string]any{{"id": 8, "body": envDigest, "member_count": 3}},
 		"related_tasks": []map[string]any{{"source_task_id": 9, "recent_facts": []map[string]any{{"id": 10, "summary": envRelated}}}},
 		"coverage":      map[string]any{"pct": 40},
+		"operator_requests": map[string]any{
+			"open": []map[string]any{{"id": 11, "kind": "question", "subject": envOperatorRequest, "status": "open"}},
+		},
+		"operator_requests_note": "requests to the human operator",
 	}
 }
 
@@ -151,7 +159,7 @@ func TestPlannerInputEnvelopeSplit(t *testing.T) {
 		}
 	}
 	inside, outside := splitFrames(t, in, env.nonce)
-	for _, derived := range []string{envWorkerOut, envFinding, envAgentHint, envFact, envFindingSum, envDigest, envRelated} {
+	for _, derived := range []string{envWorkerOut, envFinding, envAgentHint, envFact, envFindingSum, envDigest, envRelated, envOperatorRequest} {
 		if !strings.Contains(inside, derived) || strings.Contains(outside, derived) {
 			t.Errorf("derived text %q is not only inside the frames", derived)
 		}
@@ -189,7 +197,7 @@ func TestWorkerOverviewEnvelopeSplit(t *testing.T) {
 		}
 	}
 	inside, outside := splitFrames(t, out, env.nonce)
-	for _, derived := range []string{envAgentHint, envFact, envFindingSum, envDigest, envRelated, "probe the login"} {
+	for _, derived := range []string{envAgentHint, envFact, envFindingSum, envDigest, envRelated, envOperatorRequest, "probe the login"} {
 		if !strings.Contains(inside, derived) || strings.Contains(outside, derived) {
 			t.Errorf("derived text %q is not only inside the frames", derived)
 		}
