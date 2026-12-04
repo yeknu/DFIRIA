@@ -10,7 +10,7 @@ Este proyecto es una obra derivada de ARTEX.
   README original de ARTEX: docs/ARTEX-README.md
 
 Cambios respecto a esa base al importarla: eliminados los workflows bot.yml y
-release.yml (y .github/scripts/bot.sh), screenshots/ y
+release.yml (y .github/scripts/bot.sh con su test scripts/test-bot-context.sh), screenshots/ y
 docs/install-video-script.md; valores por defecto de .env.example y
 config.example.json sustituidos por placeholders. skills/edr-bypass-re/ no se
 importa (export-ignore en el .gitattributes de ARTEX).
