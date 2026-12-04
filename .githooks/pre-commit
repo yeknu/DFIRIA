@@ -1,0 +1,12 @@
+#!/bin/sh
+# DFIRIA pre-commit: primero secretos (siempre), luego el hook web heredado de ARTEX.
+set -eu
+root=$(git rev-parse --show-toplevel)
+
+sh "$root/.githooks/gitleaks-staged.sh"
+
+# Hook de ARTEX (regenera presets de tema + biome vía lint-staged). Solo si las
+# dependencias web están instaladas en el host; si no, el CI lo comprueba.
+if [ -e "$root/web/node_modules/.bin/lint-staged" ] && [ -e "$root/web/node_modules/.bin/ts-node" ]; then
+  (cd "$root/web" && npm run generate:presets && git add src/lib/preferences/theme.ts && npm exec -- lint-staged)
+fi

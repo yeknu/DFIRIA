@@ -1,0 +1,32 @@
+name: gitleaks
+
+# Red de seguridad del hook de pre-commit: escanea el historial completo en cada
+# push a main y en cada pull request, con la misma .gitleaks.toml. Recoge lo que
+# se haya commiteado sin el hook (otra máquina, --no-verify).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      # SHA-256 fijado aquí (no se confía en el checksums.txt de la propia release).
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Instalar gitleaks
+        run: |
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$f" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" gitleaks
+      - name: Escanear historial
+        run: "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --config .gitleaks.toml --exit-code 1

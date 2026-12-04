@@ -1,3 +1,5 @@
+# DFIRIA: escaneo de secretos antes de nada (husky puede haber tomado core.hooksPath).
+sh "$(git rev-parse --show-toplevel)/.githooks/gitleaks-staged.sh"
 npm run generate:presets
 git add src/lib/preferences/theme.ts
 npm exec -- lint-staged
