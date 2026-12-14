@@ -59,11 +59,11 @@ import { useActiveCompanyID } from "@/stores/company/company-store";
 import { ReplayPanel } from "./_components/replay-panel";
 import { StreamMessagesPanel } from "./_components/stream-messages";
 import { TamperHooksPanel } from "./_components/tamper-hooks-panel";
+import { createTrafficPageState, trafficPageReducer } from "./_state/traffic-page.reducer";
 
 // DFIRIA: traffic manipulation (tamper hooks, replay) is removed; the server
 // answers 410 on those endpoints. The capture proxy only records.
 const TRAFFIC_MANIPULATION_ENABLED = false;
-import { createTrafficPageState, trafficPageReducer } from "./_state/traffic-page.reducer";
 
 function MethodBadge({ method }: { method: string }) {
   return <Badge className="shrink-0 font-mono">{method}</Badge>;
