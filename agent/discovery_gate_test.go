@@ -2,8 +2,6 @@ package agent
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -11,26 +9,8 @@ import (
 )
 
 func TestDiscoveryQualityGateTableDriven(t *testing.T) {
-	// 1. Curated wordlist exists in skills/api-recon/wordlists/api.txt and NO fake skills/wordlists skill exists.
-	if _, err := os.Stat(filepath.Join("..", "skills", "wordlists")); !os.IsNotExist(err) {
-		t.Fatalf("unexpected fake skills/wordlists directory; expected wordlist under skills/api-recon/wordlists/api.txt (err=%v)", err)
-	}
-	wlPath := filepath.Join("..", "skills", "api-recon", "wordlists", "api.txt")
-	rawWL, err := os.ReadFile(wlPath)
-	if err != nil {
-		t.Fatalf("expected curated wordlist at %s: %v", wlPath, err)
-	}
-	var routes int
-	for _, line := range strings.Split(string(rawWL), "\n") {
-		line = strings.TrimSpace(line)
-		if line != "" && !strings.HasPrefix(line, "#") {
-			routes++
-		}
-	}
-	if routes < 50 {
-		t.Fatalf("expected >= 50 curated API routes in %s, got %d", wlPath, routes)
-	}
-
+	// DFIRIA: the api-recon skill (and its curated wordlist) is not shipped; the
+	// gate itself is still exercised below.
 	d := testDB(t)
 	t.Cleanup(func() { _ = d.Close() })
 	task, err := d.CreateTaskWithOptions("discovery-gate", "Map all API routes", db.TaskCreateOptions{})

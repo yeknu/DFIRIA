@@ -724,11 +724,10 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		// add_company_scope is not given to workers: defining a company's asset scope is
 		// the duty of planning/main-control/Auto; a worker only executes exploration.
 		t.insertAssets(), t.listAssets(),
-		// bbot output by path: in-scope assets via insert_assets, the rest as
-		// third_party_intel facts (never auto-scoped).
-		t.ingestBbot(),
-		// scanner output (nmap -oX) by path, without the raw output.
-		t.ingestScanOutput(),
+		// DFIRIA: ingest_bbot and ingest_scan_output (bbot / nmap / nuclei / httpx /
+		// ffuf output) are not offered to agents: the image ships no scanners. The
+		// parsers stay in the package (their file-open helpers are shared with the
+		// Ghidra tools and covered by the identity tests).
 		// Task credentials (#3): reuse user-declared test accounts, record
 		// self-registered ones so they are not forgotten.
 		t.saveTaskCredential(), t.listTaskCredentials(),

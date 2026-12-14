@@ -409,8 +409,12 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // default — the user turns them on per-agent when needed. scopesentry additionally
 // declares `mcps: ScopeSentry`, which only takes effect once it's made visible and
 // that MCP is enabled/configured.
+//
+// DFIRIA: the offensive skills (api-recon, api-security, bbot-recon, scopesentry,
+// patch-diff) are not shipped. third-party-code-review is on by default for the
+// executors: it is the agent-side half of the package-install approval rules.
 var builtinSkillVisibility = map[string][]string{
-	"api-recon": {"pentest", "worker"},
+	"third-party-code-review": {"pentest", "worker"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
