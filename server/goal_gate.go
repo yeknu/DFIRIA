@@ -4,39 +4,36 @@ import (
 	"errors"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
-// Ambiguity gate (ouroboros take, #99): a task goal must name a concrete target
-// and be long enough to carry a testable objective before any token is spent.
-// The live failure this guards against: a benchmark task whose goal named no
-// target URL passed creation silently and the planner sent every worker to an
-// unrelated asset. A goal that is deliberately target-less (pure analysis over
-// provided material) can opt out with the literal marker [targetless].
+// Goal gate (DFIRIA). ARTEX rejected any goal that named no URL/domain/IP/path
+// (ouroboros take, #99), unless it carried the literal marker [targetless]. An
+// incident is often described by a host name (DC01), an account (CORP\jdoe), a
+// case ID or only a symptom, with no network address at all, so DFIRIA accepts
+// targetless goals by default and only asks for a description long enough to
+// investigate. The [targetless] marker is still accepted (and still skips the
+// length floor) so existing templates and tasks keep working.
 var (
-	goalMinLen = 80
+	goalMinRunes = 40
 
 	goalTargetlessRE = regexp.MustCompile(`\[targetless\]`)
-	goalURLRE        = regexp.MustCompile(`(?i)\bhttps?://\S+`)
-	goalDomainRE     = regexp.MustCompile(`(?i)\b[a-z0-9][a-z0-9-]{1,61}\.[a-z]{2,}(:[0-9]+)?(/\S*)?\b`)
-	goalIPv4RE       = regexp.MustCompile(`\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(:\d+)?\b`)
-	goalLocalhostRE  = regexp.MustCompile(`(?i)\blocalhost:[0-9]+\b`)
-	goalPathRE       = regexp.MustCompile(`(?i)(^|\s)/[a-z0-9_-]+(/[a-z0-9_.-]+)+`)
+
+	// goalDomainRE no longer gates goals; ask_operator.go (goalTargets) still uses
+	// it to read the bare host names a goal mentions.
+	goalDomainRE = regexp.MustCompile(`(?i)\b[a-z0-9][a-z0-9-]{1,61}\.[a-z]{2,}(:[0-9]+)?(/\S*)?\b`)
 )
 
-// goalGateCheck returns a descriptive error when the goal is too ambiguous to
-// dispatch workers against. Order: explicit opt-out, length floor, target
-// presence (URL, domain, IPv4, localhost:port, or absolute path).
+// goalGateCheck returns a descriptive error when the goal is too short to
+// investigate. Order: explicit marker, length floor (in characters, so accented
+// Spanish text is not penalized).
 func goalGateCheck(goal string) error {
 	g := strings.TrimSpace(goal)
 	if goalTargetlessRE.MatchString(g) {
 		return nil
 	}
-	if len(g) < goalMinLen {
-		return errors.New("goal is too short to carry a testable objective (min 80 chars): name the target and what counts as success; add the literal marker [targetless] only for genuinely target-less analysis tasks")
+	if utf8.RuneCountInString(g) < goalMinRunes {
+		return errors.New("goal is too short to investigate (min 40 characters): describe the incident — what happened, and the affected host, account or case if known")
 	}
-	if goalURLRE.MatchString(g) || goalDomainRE.MatchString(g) ||
-		goalIPv4RE.MatchString(g) || goalLocalhostRE.MatchString(g) || goalPathRE.MatchString(g) {
-		return nil
-	}
-	return errors.New("goal names no target: include the URL/host/IP/path under test (or the literal marker [targetless] for target-less analysis tasks) so workers cannot be dispatched against an unrelated asset")
+	return nil
 }

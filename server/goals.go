@@ -30,8 +30,15 @@ func (s *Server) launchTask(t *Task, seedText string, seedFirstIntent bool) {
 	if !s.engine.beginTaskOperation(t.ID) {
 		return
 	}
-	s.seed(t, seedText)
-	s.fingerprintTaskAsync(t, seedText)
+	// DFIRIA: no automatic target seeding or fingerprinting from free text. In an
+	// incident description the URLs, IPs and domains are often the attacker's
+	// indicators (and the domain pattern also matches file names like invoice.pdf):
+	// turning them into targets — and HTTP-fetching the first URL, as
+	// fingerprintTaskAsync did — could make the platform contact attacker
+	// infrastructure. Agents register hosts and indicators explicitly with
+	// insert_assets; an operator-chosen target still seeds through retarget.
+	_ = seedText
+	log.Printf("[seed] task %s: targetless start (no automatic seeding or fingerprinting from the description)", t.ID)
 	if seedFirstIntent {
 		s.seedFirstIntent(t)
 	}
