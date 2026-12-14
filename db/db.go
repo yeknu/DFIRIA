@@ -252,32 +252,32 @@ func intp(v int) *int { return &v }
 // later toggles); interactiveShell here is only for new agents that need
 // "on by default at row creation".
 var builtinAgents = []builtinAgent{
-	{"goals", "Goal Decomposer", "goals", "Breaks a penetration testing task's goal into several independent, verifiable sub-goals.", []promptVar{
-		{"EngagementDescription", "Task description (test target/background)", "Test the example.com site", "exploration"},
+	{"goals", "Goal Decomposer", "goals", "Breaks an incident description into independent investigation questions with verifiable answers.", []promptVar{
+		{"EngagementDescription", "Task description (incident background)", "Ransomware note found on DC01; users report encrypted shares", "exploration"},
 		// Now is a global runtime variable (see server.globalPromptVars) and is no
 		// longer defined in each agent's catalog, otherwise withGlobalVars would
 		// collide with the global entry when appending.
 	}, false, nil},
-	{"planner", "Planner", "planner", "Reads the posture, judges goals, and only adds exploration intents when there is a genuinely uncovered new direction (one planning loop per task).", []promptVar{
-		{"Goal", "Overall task goal", "Gain admin access to example.com", "exploration"},
+	{"planner", "Planner", "planner", "Reads the investigation state, judges goals, and adds investigation intents (hypotheses to test, leads to follow) only when they are not yet covered (one planning loop per task).", []promptVar{
+		{"Goal", "Overall task goal", "Determine initial access and scope of the ransomware on DC01", "exploration"},
 		{"AssetSummary", "Asset count/type distribution summary (optional)", "domain:3 ip:5 site:2", "distilled"},
 	}, false, nil},
-	{"mainagent", "Main", "main", "Human-machine interface: observes progress and turns human intent into hints or high-priority intents.", []promptVar{
-		{"Goal", "Current task goal", "Gain admin access to example.com", "exploration"},
+	{"mainagent", "Main", "main", "Operator interface for one investigation: reports progress and turns the operator's intent and context into hints, goals, constraints or high-priority intents.", []promptVar{
+		{"Goal", "Current task goal", "Determine initial access and scope of the ransomware on DC01", "exploration"},
 		{"AssetSummary", "Initial posture summary (optional)", "domain:3 ip:5", "distilled"},
-		{"FindingsSummary", "Confirmed vulnerability summary (optional)", "high:1 medium:2", "distilled"},
+		{"FindingsSummary", "Confirmed incident findings summary (optional)", "high:1 medium:2", "distilled"},
 	}, false, nil},
-	{"worker", "Worker", "worker", "Picks up one intent and executes it, writes discovered facts/vulnerabilities back to the knowledge graph, then stops.", []promptVar{
+	{"worker", "Worker", "worker", "Picks up one intent, investigates it read-only with chain of custody, writes facts/findings back to the knowledge graph, then stops.", []promptVar{
 		{"ProxyAddr", "Recorded proxy address (drives the if/else dual wording)", "127.0.0.1:8080", "runtime"},
 		{"WorkerName", "Worker self-identifier (optional)", "worker-1", "runtime"},
 	}, false, nil},
-	// Auto: built-in "platform operations" agent. Does not join the pentest
+	// Auto: built-in "platform operations" agent. Does not join the investigation
 	// orchestration loop; driven from the chat page, operates the platform with tools.
-	{"auto", "Auto", "assistant", "Platform operations assistant: manages tasks (create/view/pause/hint) and assets with tools, and can create/modify skills, custom tools, and MCP.", nil, false, nil},
-	// Pentest: built-in "solo pentest" agent. Driven from the chat page, it walks the
-	// full pentest chain alone from recon to wrap-up, planning, executing and
-	// verifying by itself. Interactive shell is on by default.
-	{"pentest", "Penetration Testing", "assistant", "Solo pentest agent: single-handedly walks the full chain from recon → attack surface → deep exploitation → verification → wrap-up, with its own planning, execution, and adversarial verification.", nil, true, intp(0)},
+	{"auto", "Auto", "assistant", "Platform operations assistant: opens and steers investigations (create/view/pause/hint) and manages assets with tools, and can create/modify skills, custom tools, and MCP.", nil, false, nil},
+	// Pentest (key kept for compatibility): built-in solo investigator in DFIRIA.
+	// Driven from the chat page, it runs an investigation alone from scoping to
+	// conclusions, planning, collecting, analyzing and self-checking by itself. Interactive shell is on by default.
+	{"pentest", "Solo investigation", "assistant", "Solo investigator: single-handedly runs an incident investigation from scoping → hypotheses → evidence collection → analysis → timeline → conclusions, read-only, with its own planning and adversarial self-checks.", nil, true, intp(0)},
 }
 
 // seedBuiltins inserts the fixed built-in agents and their variable catalog (idempotent).

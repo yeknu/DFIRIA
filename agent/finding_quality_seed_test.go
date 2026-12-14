@@ -9,23 +9,16 @@ import "testing"
 // bug-bounty-hunting-prompts (MIT).
 func TestPromptSeedsCarryFindingQualityGates(t *testing.T) {
 	for name, tmpl := range BuiltinPromptSeeds() {
-		// DFIRIA: the worker is an incident investigator (read-only bounds,
-		// measured scope); the solo pentest seed keeps the original gates.
+		// DFIRIA: the worker and the solo investigator ("pentest" key) carry the
+		// incident-investigation gates (read-only bounds, measured scope).
 		var markers []string
 		switch name {
-		case "worker":
+		case "worker", "pentest":
 			markers = []string{
 				"attacker's goal achieved end to end",
 				"a number with its denominator",
 				"State the proof basis",
 				"read-only by default",
-			}
-		case "pentest":
-			markers = []string{
-				"attacker's goal achieved end to end",
-				"a number with its denominator",
-				"State the proof basis",
-				"at most three non-owned objects",
 			}
 		}
 		for _, marker := range markers {
@@ -35,7 +28,7 @@ func TestPromptSeedsCarryFindingQualityGates(t *testing.T) {
 		}
 	}
 	for _, marker := range []string{
-		"## Measured impact",
+		"## Measured scope",
 		"denominator",
 		"claim, not a measurement",
 	} {

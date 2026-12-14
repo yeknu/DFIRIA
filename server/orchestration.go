@@ -965,7 +965,7 @@ func (s *Server) seedReporterAgent() {
 		return // key already taken (user created it) — do not overwrite
 	}
 	a, err := s.m.pg.CreateAgent("reporter", "Report writer",
-		"Detailed vulnerability report writing: triggers automatically when a vulnerability is found, fetches evidence and execution traces, then writes a Markdown report and writes it back.")
+		"Incident finding report writing: triggers automatically when a finding is registered, fetches evidence and execution traces, then writes a Markdown report (timeline, evidence, IOCs, recommendations) and writes it back.")
 	if err != nil {
 		log.Printf("[reporter] failed to create agent: %v", err)
 		return

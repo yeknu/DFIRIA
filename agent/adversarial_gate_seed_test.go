@@ -25,7 +25,7 @@ func TestPromptSeedsCarryAdversarialGate(t *testing.T) {
 	}
 	for _, marker := range []string{
 		"argue the opposite case",
-		"cites the specific requests, responses, or controls",
+		"cites the specific events, artifacts, or records",
 	} {
 		if !strings.Contains(RetesterDefaultPrompt, marker) {
 			t.Errorf("retester prompt missing adversarial marker %q", marker)

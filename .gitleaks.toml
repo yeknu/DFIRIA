@@ -26,4 +26,7 @@ regexes = [
   '''LEAKPROBE0123456789abcdef''',
   '''=leading-equals''',
   '''legacy-key-0123456789abcdefghijkl''',
+  # SHA-256 of the public ARTEX retester default prompt (server/dfiria_prompt_upgrade.go),
+  # not a secret: flagged only because it sits next to db.FindingRetestAgentKey.
+  '''12a8ea8c72ebf4d205f520c5b712df72629d439bfc0e94f1eb9ca679db222efd''',
 ]
