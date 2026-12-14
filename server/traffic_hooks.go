@@ -135,7 +135,7 @@ func (m *Manager) tamperHookDTO(row db.TrafficTamperHook) tamperHookDTO {
 func (m *Manager) reloadTamperHooks() {
 	m.hookMu.Lock()
 	defer m.hookMu.Unlock()
-	if !traffic.TamperHooksEnabledFromEnv() {
+	if trafficManipulationRemoved || !traffic.TamperHooksEnabledFromEnv() {
 		m.hookLoadErrs = nil
 		m.hookSet.Store(nil)
 		if m.traffic != nil {

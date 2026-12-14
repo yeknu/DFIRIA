@@ -961,7 +961,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/traffic/stream", s.getTrafficStream)
 	mux.HandleFunc("GET /api/traffic/blob", s.getTrafficBlob)
 	mux.HandleFunc("POST /api/traffic/ingest", s.ingestTraffic)
-	mux.HandleFunc("POST /api/traffic/replay", s.replayTraffic)
+	mux.HandleFunc("POST /api/traffic/replay", s.trafficManipulationGone) // DFIRIA: was replayTraffic
 	mux.HandleFunc("POST /api/traffic/import/har", s.importTrafficHAR)
 	mux.HandleFunc("GET /api/traffic/export/har", s.exportTrafficHAR)
 	mux.HandleFunc("GET /api/commands", s.pgListCommands)
@@ -1095,21 +1095,21 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/intercept/rules/{id}/toggle", s.interceptToggleRule)
 
 	// capture-proxy rewrite rule management (stored and compiled; not applied by the proxy yet)
-	mux.HandleFunc("GET /api/traffic/rewrite-rules", s.rewriteListRules)
-	mux.HandleFunc("POST /api/traffic/rewrite-rules", s.rewriteCreateRule)
-	mux.HandleFunc("PUT /api/traffic/rewrite-rules/{id}", s.rewriteUpdateRule)
-	mux.HandleFunc("DELETE /api/traffic/rewrite-rules/{id}", s.rewriteDeleteRule)
-	mux.HandleFunc("POST /api/traffic/rewrite-rules/{id}/toggle", s.rewriteToggleRule)
+	mux.HandleFunc("GET /api/traffic/rewrite-rules", s.trafficManipulationGone)              // DFIRIA: was rewriteListRules
+	mux.HandleFunc("POST /api/traffic/rewrite-rules", s.trafficManipulationGone)             // DFIRIA: was rewriteCreateRule
+	mux.HandleFunc("PUT /api/traffic/rewrite-rules/{id}", s.trafficManipulationGone)         // DFIRIA: was rewriteUpdateRule
+	mux.HandleFunc("DELETE /api/traffic/rewrite-rules/{id}", s.trafficManipulationGone)      // DFIRIA: was rewriteDeleteRule
+	mux.HandleFunc("POST /api/traffic/rewrite-rules/{id}/toggle", s.trafficManipulationGone) // DFIRIA: was rewriteToggleRule
 
 	// capture-proxy constrained Go tampering hooks (P4.2, operator-only, opt-in via ARTEX_TAMPER_HOOKS_ENABLED)
-	mux.HandleFunc("GET /api/traffic/hooks", s.tamperListHooks)
-	mux.HandleFunc("POST /api/traffic/hooks", s.tamperCreateHook)
-	mux.HandleFunc("PUT /api/traffic/hooks/{id}", s.tamperUpdateHook)
-	mux.HandleFunc("DELETE /api/traffic/hooks/{id}", s.tamperDeleteHook)
-	mux.HandleFunc("POST /api/traffic/hooks/{id}/toggle", s.tamperToggleHook)
-	mux.HandleFunc("GET /api/traffic/hooks/{id}/versions", s.tamperListHookVersions)
-	mux.HandleFunc("POST /api/traffic/hooks/{id}/rollback", s.tamperRollbackHook)
-	mux.HandleFunc("POST /api/traffic/hooks/dry-run", s.tamperDryRunHook)
+	mux.HandleFunc("GET /api/traffic/hooks", s.trafficManipulationGone)                // DFIRIA: was tamperListHooks
+	mux.HandleFunc("POST /api/traffic/hooks", s.trafficManipulationGone)               // DFIRIA: was tamperCreateHook
+	mux.HandleFunc("PUT /api/traffic/hooks/{id}", s.trafficManipulationGone)           // DFIRIA: was tamperUpdateHook
+	mux.HandleFunc("DELETE /api/traffic/hooks/{id}", s.trafficManipulationGone)        // DFIRIA: was tamperDeleteHook
+	mux.HandleFunc("POST /api/traffic/hooks/{id}/toggle", s.trafficManipulationGone)   // DFIRIA: was tamperToggleHook
+	mux.HandleFunc("GET /api/traffic/hooks/{id}/versions", s.trafficManipulationGone)  // DFIRIA: was tamperListHookVersions
+	mux.HandleFunc("POST /api/traffic/hooks/{id}/rollback", s.trafficManipulationGone) // DFIRIA: was tamperRollbackHook
+	mux.HandleFunc("POST /api/traffic/hooks/dry-run", s.trafficManipulationGone)       // DFIRIA: was tamperDryRunHook
 
 	// asset interception rule management (global blocklist: domains/IPs/URLs/CIDRs)
 	mux.HandleFunc("GET /api/asset-intercept/rules", s.assetInterceptListRules)

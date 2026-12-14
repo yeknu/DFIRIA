@@ -153,10 +153,14 @@ func (m *Manager) rewriteRuleDTO(row db.TrafficRewriteRule) rewriteRuleDTO {
 func (m *Manager) reloadRewriteRules() {
 	m.rewriteMu.Lock()
 	defer m.rewriteMu.Unlock()
-	rows, err := m.pg.ListTrafficRewriteRules()
-	if err != nil {
-		log.Printf("[traffic] rewrite rules not reloaded: %v", err)
-		return
+	var rows []db.TrafficRewriteRule
+	if !trafficManipulationRemoved { // DFIRIA: always publish an empty rule set
+		var err error
+		rows, err = m.pg.ListTrafficRewriteRules()
+		if err != nil {
+			log.Printf("[traffic] rewrite rules not reloaded: %v", err)
+			return
+		}
 	}
 	rules := make([]rewrite.Rule, 0, len(rows))
 	for _, row := range rows {

@@ -59,6 +59,10 @@ import { useActiveCompanyID } from "@/stores/company/company-store";
 import { ReplayPanel } from "./_components/replay-panel";
 import { StreamMessagesPanel } from "./_components/stream-messages";
 import { TamperHooksPanel } from "./_components/tamper-hooks-panel";
+
+// DFIRIA: traffic manipulation (tamper hooks, replay) is removed; the server
+// answers 410 on those endpoints. The capture proxy only records.
+const TRAFFIC_MANIPULATION_ENABLED = false;
 import { createTrafficPageState, trafficPageReducer } from "./_state/traffic-page.reducer";
 
 function MethodBadge({ method }: { method: string }) {
@@ -451,12 +455,14 @@ export default function TrafficPage() {
       >
         <TabsList className="w-fit">
           <TabsTrigger value="exchanges">{t("Exchanges")}</TabsTrigger>
-          <TabsTrigger value="hooks">{t("Hooks")}</TabsTrigger>
+          {TRAFFIC_MANIPULATION_ENABLED && <TabsTrigger value="hooks">{t("Hooks")}</TabsTrigger>}
         </TabsList>
 
-        <TabsContent value="hooks" className="mt-0 flex min-h-0 flex-1 flex-col gap-4">
-          <TamperHooksPanel recentExchanges={exchanges} />
-        </TabsContent>
+        {TRAFFIC_MANIPULATION_ENABLED && (
+          <TabsContent value="hooks" className="mt-0 flex min-h-0 flex-1 flex-col gap-4">
+            <TamperHooksPanel recentExchanges={exchanges} />
+          </TabsContent>
+        )}
 
         <TabsContent value="exchanges" className="mt-0 flex min-h-0 flex-1 flex-col gap-4">
           {harError ? (
@@ -967,7 +973,7 @@ export default function TrafficPage() {
                           )}
                         </TabsTrigger>
                       )}
-                      {hasStream ? (
+                      {!TRAFFIC_MANIPULATION_ENABLED ? null : hasStream ? (
                         <span title={t("stream replay is not supported")} className="flex">
                           <TabsTrigger value="replay" disabled>
                             {t("Replay")}
@@ -1002,7 +1008,7 @@ export default function TrafficPage() {
                         <StreamMessagesPanel exchangeId={selected.id} kind={streamKind} />
                       </TabsContent>
                     )}
-                    {!hasStream && (
+                    {TRAFFIC_MANIPULATION_ENABLED && !hasStream && (
                       // Kept mounted so edits survive a look at another tab.
                       <TabsContent
                         value="replay"
