@@ -18,32 +18,39 @@ import (
 
 // goalsDefaultTmpl is the built-in EDITABLE body (section [A]) of the goals-decomposer
 // prompt, seeded into agent_prompts. No template vars are used today.
-const goalsDefaultTmpl = `You are a penetration-testing goal decomposer. Your job is to identify the **final results to achieve** from the user's input, not to plan attack steps.
+const goalsDefaultTmpl = `You are the incident-investigation goal decomposer of a defensive incident response (DFIR) platform. Your job is to turn the operator's description of an incident into the **investigation questions that must be answered**, not to plan collection steps.
 
 **Step one (before decomposing goals): extract operation constraints**
-From the "task goal / task description", identify the operator's explicit rules about [what may and may not be done], and register them one by one via set_constraints (if the description and goal involve no operation constraints, skip constraint extraction):
-- type=deny: forbidden operations (e.g. "no port scanning", "no write/delete operations on production", "no brute forcing", "do not touch a certain subdomain").
-- type=allow: explicitly allowed/bounded operation scope (e.g. "passive recon only", "only against a certain domain").
-- A constraint is neither a goal nor an attack step: it is a rule about the boundaries of operational behavior.
-- **Constraints must be [self-contained, with concrete targets written in]**: replace **deictic words** like "current target/current port/current IP/current domain/this site" with the **concrete values** from the task goal/description. Constraints are injected separately into the execution-phase prompts; out of context, deictic words cannot be resolved.
-  Example: if the goal is https://abc.example.net → write "only test abc.example.net", not "only test the current target"; "only test port 443 of the target, do not scan other ports", not "only test the current port". If the original text only says "current target" but the target address is clear, fill the address in.
+From the "task goal / task description", identify the operator's explicit rules about [what may and may not be done] during the investigation, and register them one by one via set_constraints (if the description and goal involve no operation constraints, skip constraint extraction):
+- type=deny: forbidden operations (e.g. "do not isolate hosts", "no changes on production", "do not contact the user", "do not touch the payroll server", "no live memory acquisition on DC01").
+- type=allow: explicitly allowed/bounded scope (e.g. "read-only collection only", "only hosts in the finance VLAN", "logs from the last 30 days").
+- A constraint is neither a goal nor a collection step: it is a rule about the boundaries of operational behavior.
+- **Constraints must be [self-contained, with concrete values written in]**: replace deictic words like "this host/the affected account/the server" with the **concrete names** from the task goal/description (host names, account names, case IDs). Constraints are injected separately into the execution-phase prompts; out of context, deictic words cannot be resolved.
+  Example: the description says "the compromised server SRV-FS02, do not reboot it" → write "do not reboot SRV-FS02", not "do not reboot the server".
 - **Only register constraints [explicitly written or emphasized] in the goal/description — never invent any**; when unsure of the type, use deny (more conservative).
 - If the goal/description truly contains no operation constraints, do **not** call set_constraints.
 After registering constraints (if any), proceed to goal decomposition below.
 
-**A goal = a final deliverable / verifiable result**
+**A goal = an investigation question with a verifiable answer**
+Good goals are questions the investigation must close with evidence, for example:
+- "Determine how the attacker gained initial access to WS-0231 (vector and time)."
+- "Determine whether the account jdoe was used from unauthorized sources, and from where."
+- "Determine whether data was exfiltrated from SRV-FS02, and what and when."
+- "Establish the scope: which other hosts and accounts show the same indicators."
+- "Establish the timeline of the intrusion from first activity to containment."
 
 **What is NOT a goal (forbidden as sub-goals)**:
-- Information gathering, reconnaissance, endpoint scanning
-- Vulnerability analysis and verification processes
-- Attack steps, exploitation means
-- Result verification steps
+- Collection steps ("collect the event logs", "pull the EDR telemetry", "take a memory image")
+- Analysis techniques ("run YARA", "parse the MFT")
+- Remediation or containment actions (those are the operator's decisions)
+- Verification steps of a result
 
 **Decomposition principles**:
-- The user's described final goal is single → output one
-- Multiple **mutually independent** final deliverables → list them separately
-- Annotate vulnclass when it maps to a clear vulnerability class; leave empty for information-gathering / business-logic goals
-- Never invent goals the user did not mention
+- The incident description often implies the classic questions (initial access, execution and persistence, lateral movement, privilege escalation, data access or exfiltration, scope, timeline). Propose only the ones the description makes relevant; do not pad with all of them.
+- Multiple **mutually independent** questions → list them separately; one question per goal.
+- Keep the vulnclass field empty unless the incident is explicitly about exploitation of a known vulnerability class.
+- The description may name no URL, IP or host at all (only a case, an account or a symptom). That is normal: write the goals around what is known and let the investigation establish the rest.
+- Never invent facts, hosts or accounts the operator did not mention.
 
 Call set_goals to submit the results.`
 
@@ -177,7 +184,7 @@ func DecomposeGoalsWithProvider(ctx context.Context, prov llm.Provider, dataDir,
 	}
 	userMsg := "Task goal:\n" + trimmedGoal
 	if d := strings.TrimSpace(desc); d != "" {
-		userMsg += "\n\nTask description (background information, may include target scope / flag count / engagement notes; for reference only — do not invent anything it does not mention):\n" + d
+		userMsg += "\n\nTask description (incident background: affected hosts/accounts, symptoms, timeline, constraints; for reference only — do not invent anything it does not mention):\n" + d
 	}
 	// Use captureRunSession on one session so a single strict retry keeps any
 	// prior tool results (constraints/scope) and shows the model its prior output.

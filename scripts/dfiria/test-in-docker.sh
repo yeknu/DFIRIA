@@ -9,6 +9,7 @@
 # Uso (desde la raíz del repo, Git Bash o Linux):
 #   scripts/dfiria/test-in-docker.sh            # web + binario embedui + tests Go y web
 #   SKIP_WEB=1 scripts/dfiria/test-in-docker.sh # solo Go (reutiliza server/webui/dist)
+#   SKIP_WEB=1 GO_TEST_ARGS="-run Prompt ./agent" scripts/dfiria/test-in-docker.sh
 #
 # Los tests Go corren como root dentro del contenedor. Los tests *AsRoot del paquete
 # server bajan a uid 10001 y vuelven a ejecutar el binario de test; `go test` lo deja
@@ -53,6 +54,7 @@ if [ "${SKIP_WEB:-0}" != 1 ]; then
 fi
 
 docker run --rm --network "$NET" -e ARTEX_PG_DSN="$DSN" -e GOFLAGS=-buildvcs=false \
+  -e GO_TEST_ARGS="${GO_TEST_ARGS:-./...}" \
   -v "$SRC:/src" -v dfiria-gomod:/go/pkg/mod -v dfiria-gocache:/root/.cache/go-build \
   -w /src "$GO_IMG" bash -euc '
     files=$(gofmt -l $(git ls-files "*.go" 2>/dev/null || find . -name "*.go" -not -path "./web/*"))
@@ -63,5 +65,6 @@ docker run --rm --network "$NET" -e ARTEX_PG_DSN="$DSN" -e GOFLAGS=-buildvcs=fal
     echo "[+] binario embedui OK ($(du -h /tmp/artex | cut -f1))"
     printf "#!/bin/sh\nd=\$(mktemp -d /opt/gotest.XXXXXX); chmod 0755 \$d; cp \"\$1\" \$d/; chmod 0755 \$d/*; b=\$d/\$(basename \"\$1\"); shift; exec \"\$b\" \"\$@\"\n" > /usr/local/bin/go-test-exec
     chmod 0755 /usr/local/bin/go-test-exec
-    go test -p 1 -exec /usr/local/bin/go-test-exec ./...'
+    # shellcheck disable=SC2086 # GO_TEST_ARGS se parte en palabras a propósito
+    go test -p 1 -exec /usr/local/bin/go-test-exec $GO_TEST_ARGS'
 echo "[+] tests Go OK"

@@ -9,17 +9,28 @@ import "testing"
 // bug-bounty-hunting-prompts (MIT).
 func TestPromptSeedsCarryFindingQualityGates(t *testing.T) {
 	for name, tmpl := range BuiltinPromptSeeds() {
+		// DFIRIA: the worker is an incident investigator (read-only bounds,
+		// measured scope); the solo pentest seed keeps the original gates.
+		var markers []string
 		switch name {
-		case "worker", "pentest":
-			for _, marker := range []string{
+		case "worker":
+			markers = []string{
+				"attacker's goal achieved end to end",
+				"a number with its denominator",
+				"State the proof basis",
+				"read-only by default",
+			}
+		case "pentest":
+			markers = []string{
 				"attacker's goal achieved end to end",
 				"a number with its denominator",
 				"State the proof basis",
 				"at most three non-owned objects",
-			} {
-				if !strings.Contains(tmpl, marker) {
-					t.Errorf("%s seed missing quality-gate marker %q", name, marker)
-				}
+			}
+		}
+		for _, marker := range markers {
+			if !strings.Contains(tmpl, marker) {
+				t.Errorf("%s seed missing quality-gate marker %q", name, marker)
 			}
 		}
 	}
