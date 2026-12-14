@@ -6,11 +6,14 @@ package installs, and remote content piped straight into a shell — plus a
 `third-party-code-review` skill that tells the agent to hash, blocklist-check,
 read and summarize the code before running it.
 
-These rules are **not** seeded by the application; nothing changes until you
-apply them. Code the agent writes itself is not gated — only the point where
-untrusted code enters.
+**DFIRIA seeds these rules by default** (db/intercept_hardening_seed.go, once,
+on the first start of a database; an operator who later edits, disables or
+deletes a rule keeps that decision) and makes the skill visible to the same
+agents. Upstream ARTEX ships them opt-in. Code the agent writes itself is not
+gated — only the point where untrusted code enters.
 
-Apply (idempotent; restarts the `artex` service so the interceptor reloads its
+Re-apply by hand (idempotent — it replaces the [hardening] rules, e.g. after
+editing them; restarts the `artex` service so the interceptor reloads its
 rule cache):
 
     ./hardening/apply-intercept-rules.sh

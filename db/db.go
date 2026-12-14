@@ -364,6 +364,9 @@ ON CONFLICT (name) DO NOTHING`,
 	if err := d.seedDefaultInterceptRulesV4(); err != nil {
 		return fmt.Errorf("seed intercept rules v4: %w", err)
 	}
+	if err := d.seedDFIRIAHardeningRules(); err != nil {
+		return fmt.Errorf("seed DFIRIA hardening rules: %w", err)
+	}
 	if err := d.seedDefaultAssetInterceptRules(); err != nil {
 		return fmt.Errorf("seed asset intercept rules: %w", err)
 	}
@@ -412,9 +415,10 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 //
 // DFIRIA: the offensive skills (api-recon, api-security, bbot-recon, scopesentry,
 // patch-diff) are not shipped. third-party-code-review is on by default for the
-// executors: it is the agent-side half of the package-install approval rules.
+// same agents hardening/intercept-rules.sql names: it is the agent-side half of
+// the [hardening] approval rules DFIRIA seeds by default.
 var builtinSkillVisibility = map[string][]string{
-	"third-party-code-review": {"pentest", "worker"},
+	"third-party-code-review": {"mainagent", "worker", "auto", "pentest", "retester"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
