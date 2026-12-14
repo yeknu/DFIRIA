@@ -3,7 +3,7 @@
 #
 # Usa las mismas imágenes fijadas por digest que el Dockerfile / docker-compose.yml:
 # Postgres en una red Docker aislada (sin puertos en el host), la web en node:22
-# y Go en golang:1.26.11. La contraseña de Postgres se genera en cada ejecución y
+# y Go en la imagen golang del Dockerfile. La contraseña de Postgres se genera en cada ejecución y
 # no se guarda en ningún fichero.
 #
 # Uso (desde la raíz del repo, Git Bash o Linux):
@@ -19,7 +19,7 @@ cd "$(cd "$(dirname "$0")/../.." && pwd)"
 export MSYS_NO_PATHCONV=1
 
 NODE_IMG=$(grep -oE 'node:22-bookworm-slim@sha256:[0-9a-f]+' Dockerfile | head -1)
-GO_IMG=$(grep -oE 'golang:1\.26\.11-bookworm@sha256:[0-9a-f]+' Dockerfile | head -1)
+GO_IMG=$(grep -oE 'golang:[0-9.]+-bookworm@sha256:[0-9a-f]+' Dockerfile | head -1)
 PG_IMG=$(grep -oE 'postgres:16-alpine@sha256:[0-9a-f]+' docker-compose.yml | head -1)
 NET=dfiria-test
 PG=dfiria-test-pg
