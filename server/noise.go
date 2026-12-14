@@ -8,20 +8,19 @@ import (
 	"github.com/Autumn-27/artex/egress"
 )
 
-// startupNoiseProfile is the noise profile to apply at startup: the stored
-// noise_profile setting when there is a valid one, else ARTEX_NOISE_PROFILE.
+// startupNoiseProfile is the noise profile to apply at startup. DFIRIA removes
+// the low-and-slow noise profiles (they exist to stay under a target's
+// detection thresholds): it is always "off", whatever the stored noise_profile
+// setting or ARTEX_NOISE_PROFILE say (off is upstream's strict passthrough).
 func startupNoiseProfile(pg *db.DB) egress.Profile {
-	v, ok, err := pg.GetSetting(settingNoiseProfile)
-	if err != nil {
-		log.Printf("[egress] read %s setting: %v; using ARTEX_NOISE_PROFILE", settingNoiseProfile, err)
+	if v, ok, err := pg.GetSetting(settingNoiseProfile); err == nil && ok && v != "off" {
+		log.Printf("[egress] stored %s=%q ignored: noise profiles are removed in DFIRIA", settingNoiseProfile, v)
 	}
-	if ok {
-		if p, valid := egress.ProfileByName(v); valid {
-			return p
-		}
-		log.Printf("[egress] stored %s=%q is not off, quiet, balanced or aggressive; using ARTEX_NOISE_PROFILE", settingNoiseProfile, v)
+	if env := egress.ProfileFromEnv(); env.Name != "" && env.Name != "off" {
+		log.Printf("[egress] ARTEX_NOISE_PROFILE=%q ignored: noise profiles are removed in DFIRIA", env.Name)
 	}
-	return egress.ProfileFromEnv()
+	off, _ := egress.ProfileByName("off")
+	return off
 }
 
 // noiseStatus returns the current noise profile and the per-host counters of

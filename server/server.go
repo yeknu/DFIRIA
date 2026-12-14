@@ -4170,6 +4170,10 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, 400, "noise_profile must be off, quiet, balanced or aggressive")
 			return
 		}
+		if noise.Name != "off" { // DFIRIA: noise profiles are removed
+			writeErr(w, 400, "noise_profile: only \"off\" is available in DFIRIA (noise profiles are removed)")
+			return
+		}
 		if err := s.m.pg.SetSetting(settingNoiseProfile, noise.Name); err != nil {
 			writeErr(w, 500, err.Error())
 			return

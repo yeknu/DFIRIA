@@ -18,7 +18,11 @@ const noiseProfileHeader = "[Noise profile: "
 // profile (the noise_profile setting, else ARTEX_NOISE_PROFILE), or "" when the
 // profile is off. It is read at each prompt build, so a changed setting shows in
 // the next prompt. The text is code-owned and carries no target data.
-func noiseProfileBlock() string { return renderNoiseProfile(egress.CurrentProfile()) }
+//
+// DFIRIA: noise profiles are removed (the server keeps the profile "off"), so no
+// agent prompt ever carries the low-and-slow block. renderNoiseProfile stays for
+// upstream compatibility and its own tests.
+func noiseProfileBlock() string { return "" }
 
 // renderNoiseProfile renders the block for one profile. It is pure: tests cover
 // every profile without touching the environment.
