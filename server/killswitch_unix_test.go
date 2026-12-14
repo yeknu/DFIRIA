@@ -188,14 +188,19 @@ func TestEnginePauseKillSwitchKillsProcessTrees(t *testing.T) {
 			},
 		},
 		{
-			name: "curl_pipe_bash",
+			// DFIRIA: "curl ... | bash" through the engine now waits for operator
+			// approval (the seeded [hardening] "Remote content piped to a shell"
+			// rule), so the fixture downloads the script and runs it: the same
+			// curl-then-bash process tree for the kill switch to reap.
+			name: "curl_then_bash",
 			buildCmd: func(t *testing.T, pidFile string) string {
 				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					w.Header().Set("Content-Type", "text/plain")
 					fmt.Fprintf(w, "echo $$ >> %q\nsleep 300 &\necho $! >> %q\nwait\n", pidFile, pidFile)
 				}))
 				t.Cleanup(srv.Close)
-				return fmt.Sprintf(`curl -fsSL %q | bash`, srv.URL)
+				script := filepath.Join(filepath.Dir(pidFile), "fixture.sh")
+				return fmt.Sprintf(`curl -fsSL %q -o %q && bash %q`, srv.URL, script, script)
 			},
 		},
 	}
