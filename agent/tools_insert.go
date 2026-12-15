@@ -778,6 +778,8 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		// Operator board (DFIRIA): record a missing access or a context question
 		// without pausing, and read the operator's answers.
 		t.requestAccess(), t.askCaseQuestion(), t.listOperatorRequests(),
+		// Microsoft 365 collection (DFIRIA): read-only, inside the task's authorization.
+		t.m365Collect(), t.m365CollectionStatus(),
 		// Ghidra static analysis (optional sidecar; ARTEX_GHIDRA_URL). The tools
 		// report "not configured" instead of failing when the service is absent.
 		t.ghidraStatus(), t.ghidraAnalyze(), t.ghidraJob(), t.ghidraFunctions(),

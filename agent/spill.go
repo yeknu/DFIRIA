@@ -39,6 +39,14 @@ func TaskSpillDir(base, taskID string) string {
 	return filepath.Join(base, "spill", "tasks", taskID)
 }
 
+// EvidenceDirFuncs returns how the server creates a directory the agents read
+// and cannot change, and how it shares the files in one: the spill directory
+// functions when agent processes run as the executor, nil otherwise (DFIRIA:
+// Microsoft 365 collections use them for tasks/<id>/evidence/m365/...).
+func EvidenceDirFuncs() (mkdir func(base, dir string) error, share func(dir string) error) {
+	return spillDirMaker, spillFileSharer
+}
+
 // SessionSpillDir is the server-owned spill directory of a chat session:
 // <base>/spill/sessions/<sessionID>.
 func SessionSpillDir(base, sessionID string) string {

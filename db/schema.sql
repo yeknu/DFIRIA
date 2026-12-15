@@ -1683,3 +1683,38 @@ CREATE INDEX IF NOT EXISTS idx_coverage_ledger_history_task ON coverage_ledger_h
 -- written with the guarded terminal status, cleared when the task moves back to a
 -- non-terminal state (revive), so an earlier run's reason never marks a later one.
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS end_reason TEXT NOT NULL DEFAULT '';
+
+-- =====================================================================
+-- DFIRIA: Microsoft 365 connector. The authorization the operator records
+-- for a task (who authorized it, the custodian accounts and the date range)
+-- bounds every collection; each collection is one row, its files live in
+-- tasks/<id>/evidence/m365/<dir>.
+CREATE TABLE IF NOT EXISTS task_m365_authorizations (
+    task_id       BIGINT PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,
+    custodians    TEXT[] NOT NULL,
+    date_from     TIMESTAMPTZ NOT NULL,
+    date_to       TIMESTAMPTZ NOT NULL,
+    authorized_by TEXT NOT NULL,
+    legal_basis   TEXT NOT NULL DEFAULT '',
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (date_from < date_to),
+    CHECK (cardinality(custodians) BETWEEN 1 AND 20)
+);
+CREATE TABLE IF NOT EXISTS task_m365_collections (
+    id           BIGSERIAL PRIMARY KEY,
+    task_id      BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    upn          TEXT NOT NULL,
+    date_from    TIMESTAMPTZ NOT NULL,
+    date_to      TIMESTAMPTZ NOT NULL,
+    sources      TEXT[] NOT NULL,
+    requested_by TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running','done','failed','interrupted')),
+    dir          TEXT NOT NULL DEFAULT '',
+    progress     TEXT NOT NULL DEFAULT '',
+    manifest     JSONB,
+    error        TEXT NOT NULL DEFAULT '',
+    started_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_task_m365_collections_task ON task_m365_collections(task_id, id);

@@ -32,6 +32,7 @@ import (
 	"github.com/Autumn-27/artex/intercept"
 	"github.com/Autumn-27/artex/llmpool"
 	"github.com/Autumn-27/artex/llmrec"
+	"github.com/Autumn-27/artex/m365"
 	"github.com/Autumn-27/artex/report"
 	"github.com/Autumn-27/artex/traffic"
 	"github.com/Autumn-27/norma/llm"
@@ -59,6 +60,7 @@ type Server struct {
 	execPriv      ExecPrivilege // identity agent processes run under; zero keeps the server's own
 	isolation     IsolationStatus
 	sandboxMode   string
+	m365          *m365.Runner  // Microsoft 365 connector (DFIRIA); nil without a database
 	sandboxClient SandboxClient // result of the startup isolation self-test (isolation.go); zero when not run
 
 	chatBridges *chatBridgeRunner // inbound chat bridges (issue #5); nil without PostgreSQL
@@ -233,6 +235,7 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 			},
 		})
 	}
+	s.setupM365(ctx, dataDir)
 	s.initSetupToken()
 	s.loadPasswordVersion()
 	s.initSideQuestions()
@@ -859,6 +862,16 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/tasks/{id}/operator-requests", s.listOperatorRequests)
 	mux.HandleFunc("POST /api/tasks/{id}/operator-requests/{rid}/resolve", s.resolveOperatorRequest)
 	mux.HandleFunc("DELETE /api/tasks/{id}/operator-requests/{rid}", s.deleteOperatorRequest)
+	// Microsoft 365 connector (DFIRIA)
+	mux.HandleFunc("GET /api/m365/config", s.getM365Config)
+	mux.HandleFunc("PUT /api/m365/config", s.putM365Config)
+	mux.HandleFunc("DELETE /api/m365/config", s.deleteM365Config)
+	mux.HandleFunc("POST /api/m365/test", s.testM365Config)
+	mux.HandleFunc("GET /api/tasks/{id}/m365/authorization", s.getM365Authorization)
+	mux.HandleFunc("PUT /api/tasks/{id}/m365/authorization", s.putM365Authorization)
+	mux.HandleFunc("DELETE /api/tasks/{id}/m365/authorization", s.deleteM365Authorization)
+	mux.HandleFunc("GET /api/tasks/{id}/m365/collections", s.listM365Collections)
+	mux.HandleFunc("POST /api/tasks/{id}/m365/collections", s.startM365Collection)
 	mux.HandleFunc("POST /api/tasks/{id}/archive", s.queueTaskArchive)
 	mux.HandleFunc("POST /api/tasks/archive/batch", s.queueTaskArchivesBatch)
 	mux.HandleFunc("POST /api/task-archives/{id}/restore", s.queueTaskArchiveRestore)

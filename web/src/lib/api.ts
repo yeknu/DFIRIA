@@ -66,6 +66,9 @@ import type {
   LLMRetryOverride,
   LLMRetryPolicy,
   LLMTask,
+  M365Authorization,
+  M365Collection,
+  M365Config,
   MCPServer,
   MCPTool,
   MissingSkill,
@@ -367,6 +370,21 @@ export const api = {
   addTaskCredential: (id: string, input: TaskCredentialInput) =>
     post<TaskCredential>(`/tasks/${id}/credentials`, input),
   deleteTaskCredential: (id: string, cid: number) => del(`/tasks/${id}/credentials/${cid}`),
+  // Microsoft 365 connector (DFIRIA)
+  m365Config: () => get<M365Config>("/m365/config"),
+  saveM365Config: (body: { tenant_id: string; client_id: string; certificate: string; private_key: string }) =>
+    put<M365Config>("/m365/config", body),
+  deleteM365Config: () => del<{ ok: boolean }>("/m365/config"),
+  testM365Config: () => post<{ ok: boolean; error?: string }>("/m365/test"),
+  m365Authorization: (id: string) => get<M365Authorization | null>(`/tasks/${id}/m365/authorization`),
+  saveM365Authorization: (
+    id: string,
+    body: { custodians: string[]; from: string; to: string; authorized_by: string; legal_basis: string },
+  ) => put<M365Authorization>(`/tasks/${id}/m365/authorization`, body),
+  deleteM365Authorization: (id: string) => del<{ ok: boolean }>(`/tasks/${id}/m365/authorization`),
+  m365Collections: (id: string) => get<M365Collection[]>(`/tasks/${id}/m365/collections`).then((r) => arr(r)),
+  startM365Collection: (id: string, body: { upn: string; from: string; to: string; sources: string[] }) =>
+    post<M365Collection>(`/tasks/${id}/m365/collections`, body),
   operatorRequests: (id: string) => get<OperatorRequest[]>(`/tasks/${id}/operator-requests`).then((r) => arr(r)),
   resolveOperatorRequest: (id: string, rid: number, status: OperatorRequestStatus, answer: string) =>
     post<OperatorRequest>(`/tasks/${id}/operator-requests/${rid}/resolve`, { status, answer }),

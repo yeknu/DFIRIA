@@ -2001,3 +2001,70 @@ export type OperatorRequest = {
   answered_at?: string;
   updated_at: string;
 };
+
+// ---- Microsoft 365 connector (DFIRIA) ----
+
+export interface M365CertificateInfo {
+  subject: string;
+  not_after: string;
+  sha1_thumbprint: string;
+  x5t_s256: string;
+}
+
+export interface M365Config {
+  tenant_id: string;
+  client_id: string;
+  certificate?: M365CertificateInfo;
+  private_key_set: boolean;
+  configured: boolean;
+}
+
+export interface M365Authorization {
+  task_id: number;
+  custodians: string[];
+  from: string;
+  to: string;
+  authorized_by: string;
+  legal_basis: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type M365CollectionStatus = "running" | "done" | "failed" | "interrupted";
+
+export interface M365SourceResult {
+  source: string;
+  status: "ok" | "empty" | "forbidden" | "error" | "partial";
+  records: number;
+  file?: string;
+  sha256?: string;
+  note?: string;
+  error?: string;
+}
+
+export interface M365Collection {
+  id: number;
+  task_id: number;
+  upn: string;
+  from: string;
+  to: string;
+  sources: string[];
+  requested_by: string;
+  status: M365CollectionStatus;
+  dir: string;
+  progress?: string;
+  manifest?: { sources?: M365SourceResult[] };
+  error?: string;
+  started_at: string;
+  finished_at?: string;
+}
+
+export const M365_SOURCES = [
+  "audit",
+  "signins",
+  "signins_noninteractive",
+  "directory_audits",
+  "inbox_rules",
+  "message_trace",
+  "alerts",
+] as const;

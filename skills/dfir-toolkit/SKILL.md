@@ -50,6 +50,14 @@ These tools are installed in the image; do not download or install others (insta
 
 - `tshark -r capture.pcap -q -z conv,tcp` (conversations), `-z http,tree`, `-Y 'dns' -T fields -e frame.time -e ip.src -e dns.qry.name`, `-Y 'tls.handshake.extensions_server_name' -T fields -e tls.handshake.extensions_server_name`. Files only: live capture is not available.
 
+## Microsoft 365 (insider exfiltration, BEC)
+
+- Collect with `m365_collect` (only the custodians and dates the operator authorized; Entra sign-ins only go back 30 days, so collect them first), poll `m365_collection_status`, then work on the files at the returned `path`: one JSON record per line, `manifest.json` per source, `sha256sum -c SHA256SUMS` before and after you work. A source with status `forbidden` means the app lacks that permission or licence: say so, never conclude "nothing happened".
+- Audit records: `jq -r 'select(.operation|test("FileDownloaded|FileSyncDownloadedFull|FileAccessed")) | [.createdDateTime,.operation,.objectId,.clientIp] | @tsv' audit.jsonl`. Workload detail (user agent, site URL, sharing target) is in `.auditData`.
+- Exfiltration signals: daily volume of `FileDownloaded` / `FileSyncDownloadedFull` against the custodian's own baseline; `AnonymousLinkCreated`, `SharingInvitationCreated` or `SharingSet` towards external domains; mail sent to personal domains with large `size` (message_trace.jsonl, metadata only); `New-InboxRule` / `Set-InboxRule` / `UpdateInboxRules` or `Set-Mailbox` forwarding (cross-check inbox_rules.jsonl); sign-ins from unmanaged devices, new countries or personal IPs just before a download burst.
+- Build one UTC timeline across sources (sign-in → download/sync → share/send) and count against a denominator (e.g. "1,240 of the 1,300 files of the Sales site downloaded in 2 days, against a 30-day median of 12 per day").
+- Mail and file content are never collected. If content is needed, ask with `request_access` and say why.
+
 ## Register what you learn
 
 - Hosts and accounts you identify → insert_assets (type host / account).
