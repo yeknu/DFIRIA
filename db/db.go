@@ -419,6 +419,7 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // the [hardening] approval rules DFIRIA seeds by default.
 var builtinSkillVisibility = map[string][]string{
 	"third-party-code-review": {"mainagent", "worker", "auto", "pentest", "retester"},
+	"dfir-toolkit":            {"mainagent", "worker", "pentest", "retester"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default

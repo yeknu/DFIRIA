@@ -64,6 +64,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       dnsutils iputils-ping netcat-openbsd whois iproute2 net-tools \
       python3-paramiko sqlite3 xxd openssh-client \
     && rm -rf /var/lib/apt/lists/*
+# DFIRIA incident-response toolkit (YARA, Sleuth Kit, EVTX, Hayabusa, registry,
+# pcap, memory, Office documents). Same script and lock as Dockerfile.worker.
+COPY docker/dfiria/install-dfir-tools.sh /tmp/install-dfir-tools.sh
+COPY requirements-dfir.lock /tmp/requirements-dfir.lock
+RUN TARGETARCH="${TARGETARCH}" bash /tmp/install-dfir-tools.sh /tmp/requirements-dfir.lock \
+    && rm -f /tmp/install-dfir-tools.sh /tmp/requirements-dfir.lock
 # Python packages needed by agent-generated scripts
 RUN pip install --no-cache-dir --break-system-packages \
       requests==2.32.3 \

@@ -23,6 +23,17 @@ RUN set -eux; \
     chown -R 10001:10001 /workspace /home/exec; \
     find / -xdev -perm /6000 -type f -exec chmod a-s {} +
 
+# DFIRIA incident-response toolkit, shared with the panel image (Dockerfile).
+ARG TARGETARCH
+COPY docker/dfiria/install-dfir-tools.sh /tmp/install-dfir-tools.sh
+COPY requirements-dfir.lock /tmp/requirements-dfir.lock
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends python3-pip; \
+    TARGETARCH="${TARGETARCH}" bash /tmp/install-dfir-tools.sh /tmp/requirements-dfir.lock --break-system-packages; \
+    rm -f /tmp/install-dfir-tools.sh /tmp/requirements-dfir.lock; \
+    find / -xdev -perm /6000 -type f -exec chmod a-s {} +
+
 COPY --from=wrap-build /out/artex-exec-wrap /usr/local/bin/artex-exec-wrap
 RUN chmod 0755 /usr/local/bin/artex-exec-wrap
 
