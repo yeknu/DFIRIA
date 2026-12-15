@@ -57,7 +57,7 @@ docker run --rm --network "$NET" -e ARTEX_PG_DSN="$DSN" -e GOFLAGS=-buildvcs=fal
   -e GO_TEST_ARGS="${GO_TEST_ARGS:-./...}" \
   -v "$SRC:/src" -v dfiria-gomod:/go/pkg/mod -v dfiria-gocache:/root/.cache/go-build \
   -w /src "$GO_IMG" bash -euc '
-    files=$(gofmt -l $(git ls-files "*.go" 2>/dev/null || find . -name "*.go" -not -path "./web/*"))
+    files=$(gofmt -l $(git ls-files --cached --others --exclude-standard "*.go" 2>/dev/null || find . -name "*.go" -not -path "./web/*"))
     if [ -n "$files" ]; then echo "gofmt required:"; echo "$files"; exit 1; fi
     go build ./...
     go vet ./...

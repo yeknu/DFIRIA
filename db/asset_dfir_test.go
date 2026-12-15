@@ -40,8 +40,8 @@ func TestNormalizeHostname(t *testing.T) {
 
 func TestNormalizeAccount(t *testing.T) {
 	ok := map[string]string{
-		`CORP\JDoe`:          `corp\jdoe`,
-		" jdoe@Corp.Local ":  "jdoe@corp.local",
+		`CORP\JDoe`:           `corp\jdoe`,
+		" jdoe@Corp.Local ":   "jdoe@corp.local",
 		"svc_backup":          "svc_backup",
 		`NT AUTHORITY\SYSTEM`: `nt authority\system`,
 	}
@@ -75,7 +75,9 @@ func TestUpsertHostMerges(t *testing.T) {
 	t.Cleanup(func() { _ = d.Close() })
 	name := "dfirhost" + dfirSuffix()
 	ip := "198.51.100.77"
-	t.Cleanup(func() { d.Exec(`DELETE FROM assets WHERE (type='host' AND hostname=$1) OR (type='ip' AND ip=$2)`, name, ip) })
+	t.Cleanup(func() {
+		d.Exec(`DELETE FROM assets WHERE (type='host' AND hostname=$1) OR (type='ip' AND ip=$2)`, name, ip)
+	})
 
 	id1, err := as.UpsertHost(UpsertHostReq{Hostname: strings.ToUpper(name), OS: "Windows Server 2019"})
 	if err != nil {
