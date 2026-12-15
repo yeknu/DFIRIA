@@ -30,7 +30,7 @@ import type { FindingTraffic, FindingTrafficBinding, TrafficEvidenceRole } from 
 
 const ROLES: Record<TrafficEvidenceRole, string> = {
   baseline: t("Baseline"),
-  proof: t("Vulnerability proof"),
+  proof: t("Finding evidence"),
   verification: t("Supplementary verification"),
   supporting: t("Supporting evidence"),
 };
@@ -136,7 +136,7 @@ export function FindingTrafficPanel({
               <EmptyHeader>
                 <EmptyTitle>{t("No linked traffic")}</EmptyTitle>
                 <EmptyDescription>
-                  {t("Link baseline, vulnerability proof, and supplementary verification requests.")}
+                  {t("Link baseline, finding evidence, and supplementary verification requests.")}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -247,7 +247,7 @@ export function FindingTrafficPanel({
           <DialogHeader>
             <DialogTitle>{t("Edit traffic evidence")}</DialogTitle>
             <DialogDescription>
-              {t("Explain how this set of requests/responses supports the vulnerability conclusion.")}
+              {t("Explain how this set of requests/responses supports the finding.")}
             </DialogDescription>
           </DialogHeader>
           <FieldGroup>

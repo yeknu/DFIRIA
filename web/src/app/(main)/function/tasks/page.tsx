@@ -3389,7 +3389,7 @@ function CreateTaskSheet({
               <Label htmlFor="name">{t("Name (optional)")}</Label>
               <Input
                 id="name"
-                placeholder={t("A recognizable name for the task, e.g. Acme website penetration test")}
+                placeholder={t("A recognizable name for the task, e.g. Suspected ransomware on FS01")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />

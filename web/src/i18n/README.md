@@ -5,7 +5,7 @@ components, module constants, toasts and non-React helpers; missing keys fall ba
 to English. Keep keys, `{name}` placeholders, HTML formatting tags, Go template
 actions and literal command/API examples intact when adding translations.
 
-The registered locales are English (`en`), Turkish (`tr`), Brazilian Portuguese
+The registered locales are English (`en`), Spanish (`es`), Turkish (`tr`), Brazilian Portuguese
 (`pt-BR`), Simplified Chinese (`zh-CN`) and Vietnamese (`vi`). The Preferences language control renders
 `LOCALES` directly. A saved
 `artex.locale` browser preference takes priority over browser language detection;
@@ -32,3 +32,7 @@ protocol identifiers and tool output are not rewritten.
 The Vietnamese dictionary was translated from the English source keys by a
 native Vietnamese speaker, with terminology normalized to the terms Vietnamese
 security practitioners use. It has the same interface-only scope.
+
+DFIRIA: the Spanish (`es`) dictionary was added with the move to incident-response
+wording (findings instead of vulnerabilities, re-verification instead of retest).
+It was machine-assisted and checked by `npm run test:i18n`; native review welcome.

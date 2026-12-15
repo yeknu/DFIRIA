@@ -204,23 +204,29 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
 // a reusable session token never becomes part of the URL.
 // mockReport returns a canned Markdown report for the demo.
 function mockReport(_task?: string): string {
-  return `# ARTEX Penetration Test Report — Acme Corp
+  return `# DFIRIA Incident Report — Example Corp
 
 ## Overview
-- Scope: acme.com (incl. www / admin / api / shop / vpn subdomains)
-- Confirmed findings: 6 (High 3 · Medium 3 · Low 2)
-- Engine mode: exploring
+- Case: suspected ransomware on file server FS01 (example.local)
+- Findings: 4 (High 2 · Medium 2)
+- Status: contained, eradication in progress
+
+## Timeline (UTC)
+1. 2026-03-02 08:14 — phishing attachment opened on WS-114 by user jdoe (EVTX 4688, Sysmon 1).
+2. 2026-03-02 08:31 — scheduled task "UpdaterSvc" created on WS-114 for persistence (EVTX 4698).
+3. 2026-03-02 09:05 — RDP logon from WS-114 to FS01 with the svc_backup account (EVTX 4624, type 10).
+4. 2026-03-02 09:40 — mass file renames with the .lock extension on FS01 shares (USN journal).
 
 ## Key findings
-1. **[High] Default admin credentials** admin.acme.com admin/admin123 → full backend takeover.
-2. **[High] SQL injection** www.acme.com/search?q= → can read the acme_prod database.
-3. **[High] IDOR** api.acme.com/v1/orders?id= → can read other users' orders without authorization (incl. phone numbers/addresses).
-4. **[Medium] Reflected XSS**, **exposed .git source**, **login without rate limiting**.
+1. **[High] Persistence via scheduled task** on WS-114 (evidence: task XML hash, EVTX 4698).
+2. **[High] Compromised service account** svc_backup used for lateral movement to FS01.
+3. **[Medium] No MFA on remote access** for privileged accounts.
+4. **[Medium] Backups reachable from the user network.**
 
 ## Recommendations
-- Enforce admin password changes + enable MFA and ban default credentials.
-- Parameterize search endpoint queries and encode output.
-- Add object-level authorization checks to the API (IDOR) and rotate to a strong JWT secret.
+- Disable and rotate svc_backup; review every host where it logged on.
+- Remove the scheduled task and reimage WS-114 after evidence is preserved.
+- Isolate backups from the user network and enforce MFA for privileged remote access.
 
 > (demo) This report is generated from mock data for UI demonstration only.`;
 }

@@ -220,7 +220,7 @@ export function FindingsTable({
           </TableHead>
           <TableHead className="w-8" />
           <TableHead className="w-20">{t("Severity")}</TableHead>
-          <TableHead>{t("Vulnerability")}</TableHead>
+          <TableHead>{t("Finding")}</TableHead>
           <TableHead className="w-44">{t("Asset")}</TableHead>
           <TableHead className="w-28">{t("Status")}</TableHead>
           <TableHead className="w-36">{t("Report")}</TableHead>
@@ -253,7 +253,7 @@ export function FindingsTable({
                     <Checkbox
                       checked={selectedIds.has(f.finding_id)}
                       onCheckedChange={(c) => onToggleSelected(f.finding_id as string, c === true)}
-                      aria-label={t("Select this vulnerability")}
+                      aria-label={t("Select this finding")}
                     />
                   )}
                 </TableCell>
@@ -367,9 +367,12 @@ export function FindingsTable({
                   <div className="flex items-center gap-1">
                     {retest ? (
                       <Button asChild size="sm" variant="ghost">
-                        <Link href={`/chat?c=${retest.conversation_id}`} title={t("View the retest in progress")}>
+                        <Link
+                          href={`/chat?c=${retest.conversation_id}`}
+                          title={t("View the re-verification in progress")}
+                        >
                           <Spinner data-icon="inline-start" />
-                          {t("Retesting")}
+                          {t("Re-verifying")}
                         </Link>
                       </Button>
                     ) : null}
@@ -378,10 +381,10 @@ export function FindingsTable({
                         size="sm"
                         variant="ghost"
                         onClick={() => onRetest(f)}
-                        title={t("Retest this vulnerability in a separate conversation")}
+                        title={t("Re-verify this finding in a separate conversation")}
                       >
                         <RotateCcwIcon data-icon="inline-start" />
-                        {t("Retest")}
+                        {t("Re-verify")}
                       </Button>
                     ) : null}
                     {f.finding_id && f.task_id && (
@@ -397,14 +400,14 @@ export function FindingsTable({
                             size="icon"
                             variant="ghost"
                             className="size-7 text-muted-foreground hover:text-destructive"
-                            aria-label={t("Delete vulnerability")}
+                            aria-label={t("Delete finding")}
                           >
                             <Trash2Icon className="size-4" />
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>{t("Delete this vulnerability?")}</AlertDialogTitle>
+                            <AlertDialogTitle>{t("Delete this finding?")}</AlertDialogTitle>
                             <AlertDialogDescription className="[overflow-wrap:anywhere]">
                               {t(
                                 '"{name}" will be permanently deleted and removed from the findings list, the task findings tab, and the exploration graph. This action cannot be undone.',
@@ -432,7 +435,7 @@ export function FindingsTable({
                       {f.finding_id && edit && (
                         <div className="flex flex-wrap items-end gap-3 rounded-md border bg-background px-3 py-2.5">
                           <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
-                            <Label className="text-xs text-muted-foreground">{t("Vulnerability")}</Label>
+                            <Label className="text-xs text-muted-foreground">{t("Finding")}</Label>
                             <Input
                               value={edit.name}
                               onChange={(e) => onEditChange((s) => (s ? { ...s, name: e.target.value } : s))}

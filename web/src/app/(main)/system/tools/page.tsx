@@ -778,7 +778,7 @@ function CustomToolDialog({
             <Label className="text-xs">{t("Key")}</Label>
             <Input
               className="font-mono"
-              placeholder={t("e.g. nmap_scan")}
+              placeholder={t("e.g. hayabusa_timeline")}
               value={key}
               disabled={!isNew}
               onChange={(e) => setKey(e.target.value)}
@@ -805,7 +805,7 @@ function CustomToolDialog({
             {kind === "shell" && (
               <p className="text-muted-foreground text-xs">
                 {t(
-                  'Suited to well-known tools like nmap, sqlmap, ffuf — the model already knows their usage; you only need to declare "can be invoked in bash". The name + description are appended to the Bash tool\'s description.',
+                  'Suited to well-known tools like yara, hayabusa, tshark — the model already knows their usage; you only need to declare "can be invoked in bash". The name + description are appended to the Bash tool\'s description.',
                 )}
               </p>
             )}
@@ -814,7 +814,7 @@ function CustomToolDialog({
           {kind === "command" && (
             <div className="grid gap-1.5">
               <Label className="text-xs">
-                {t("Command template (placeholder {param}, e.g. nmap -p {ports} {target})")}
+                {t("Command template (placeholder {param}, e.g. yara -r {rules} {path})")}
               </Label>
               <Textarea
                 className="font-mono text-xs"

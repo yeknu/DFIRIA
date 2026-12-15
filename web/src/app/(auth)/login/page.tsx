@@ -106,7 +106,7 @@ export default function LoginPage() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <picture className="contents">
             <source srcSet="/logo.webp" type="image/webp" />
-            <img src="/logo.png" alt="ARTEX" width={160} height={160} className="relative brightness-0 invert" />
+            <img src="/logo.png" alt="DFIRIA" width={160} height={160} className="relative brightness-0 invert" />
           </picture>
         </div>
       </div>
@@ -117,7 +117,7 @@ export default function LoginPage() {
           <div className="space-y-4 text-center">
             <h2 className="text-2xl font-medium tracking-tight">{t("Sign in")}</h2>
             <p className="mx-auto max-w-xl text-muted-foreground">
-              {t("Welcome back — enter your password to continue using ARTEX")}
+              {t("Welcome back — enter your password to continue using DFIRIA")}
             </p>
           </div>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -161,6 +161,7 @@ export default function LoginPage() {
               {loading ? t("Signing in...") : t("Sign in")}
             </Button>
           </form>
+          <p className="text-center text-xs text-muted-foreground">{t("Based on ARTEX · AGPL-3.0")}</p>
         </div>
       </div>
 
@@ -171,10 +172,10 @@ export default function LoginPage() {
               <ShieldCheck className="size-5" />
             </div>
             <div className="space-y-0.5">
-              <DialogTitle className="text-base">{t("ARTEX Terms of Use and Disclaimer")}</DialogTitle>
+              <DialogTitle className="text-base">{t("DFIRIA Terms of Use and Disclaimer")}</DialogTitle>
               <p className="text-xs text-muted-foreground">
                 {t(
-                  "Version v1.1 · Effective 2026-10-11 · Please read all the following terms in full before signing in",
+                  "Version v1.0 · Effective 2026-12-15 · Please read all the following terms in full before signing in",
                 )}
               </p>
             </div>
@@ -187,7 +188,7 @@ export default function LoginPage() {
           >
             <p className="rounded-lg border bg-muted/40 p-3 text-foreground/80">
               {t(
-                'This Terms of Use and Disclaimer (the "Statement") is the agreement between you and the ARTEX project authors and contributors regarding your use of this software. Please read it carefully and fully understand each provision before use, especially the disclaimer, liability-limitation, and prohibition clauses highlighted in bold or color blocks.',
+                'This Terms of Use and Disclaimer (the "Statement") is the agreement between you and the authors and contributors of DFIRIA and of ARTEX, the project it derives from, regarding your use of this software. Please read it carefully and fully understand each provision before use, especially the disclaimer, liability-limitation, and prohibition clauses highlighted in bold or color blocks.',
               )}
               <span className="font-medium text-foreground">
                 {" "}
@@ -206,7 +207,7 @@ export default function LoginPage() {
               </h4>
               <p className="pl-7">
                 {t(
-                  "This software (ARTEX) is an open-source program released under the GNU Affero General Public License v3.0 (AGPL-3.0). You may freely use, copy, modify, and distribute it under that license; however, any derivative work (including online services provided to third parties over a network) must likewise be open-sourced under the AGPL-3.0 license with the complete corresponding source code made public to its users. The full AGPL-3.0 terms are governed by the accompanying LICENSE file.",
+                  "This software (DFIRIA) is an open-source program derived from ARTEX and released under the GNU Affero General Public License v3.0 (AGPL-3.0). You may freely use, copy, modify, and distribute it under that license; however, any derivative work (including online services provided to third parties over a network) must likewise be open-sourced under the AGPL-3.0 license with the complete corresponding source code made public to its users. The full AGPL-3.0 terms are governed by the accompanying LICENSE file, and the attribution to ARTEX is kept in the NOTICE file.",
                 )}
               </p>
             </section>
@@ -220,7 +221,7 @@ export default function LoginPage() {
               </h4>
               <p className="pl-7">
                 {t(
-                  "This software is a security-testing platform. You may use it for: personal study, code research, and technical verification in environments you set up yourself; security testing of systems you own; security testing of third-party systems when you hold the owner's explicit authorization; and testing within the written scope of a bug bounty or vulnerability disclosure program, in compliance with that program's rules of engagement. You are responsible for obtaining and keeping proof of authorization, for staying inside the authorized scope, and for the safety and proportionality of every action the software takes on your behalf.",
+                  "This software is an incident-response and digital-forensics platform. You may use it to investigate security incidents in systems, accounts, and data that you own or that you hold the owner's written authorization to investigate (for example, under an incident-response engagement). You are responsible for obtaining and keeping proof of that authorization, for keeping every collection and analysis inside the authorized scope, for the proportionality of the investigation, especially when it concerns identifiable people such as employees, and for the safety of every action the software takes on your behalf.",
                 )}
               </p>
             </section>
@@ -236,7 +237,7 @@ export default function LoginPage() {
               <ul className="ml-7 list-decimal space-y-1.5 rounded-lg border border-destructive/20 bg-destructive/5 p-3 pl-8 text-foreground/80 marker:text-destructive/70">
                 <li>
                   {t(
-                    "Strictly forbidden: scanning, probing, exploiting, or attacking any system whose owner has not explicitly authorized you to test it, or exceeding the authorized scope or a program's rules of engagement once granted;",
+                    "Strictly forbidden: accessing, collecting, or analyzing systems, accounts, or data without the owner's authorization, or beyond the authorized scope of the investigation;",
                   )}
                 </li>
                 <li>
@@ -280,7 +281,7 @@ export default function LoginPage() {
               </h4>
               <p className="pl-7">
                 {t(
-                  "This software is a self-deployable open-source program; the authors run no centralized service and neither collect nor upload your usage data. All data you generate, process, or touch while using it stays under your control, and you are responsible for its legality and security; any consequence of improper data handling is yours to bear.",
+                  "This software is a self-deployable open-source program; the authors run no centralized service and neither collect nor upload your usage data. All data you generate, process, or touch while using it stays under your control, and you are responsible for its legality and security. Client or personal data may only be processed with a language model you are permitted to use for that data (for example, a local model or a contractually approved provider): whatever the agents send to the model provider leaves this instance. Any consequence of improper data handling is yours to bear.",
                 )}
               </p>
             </section>
@@ -294,7 +295,7 @@ export default function LoginPage() {
               </h4>
               <p className="pl-7">
                 {t(
-                  "You must comply on your own with all laws and regulations of your country or region on cybersecurity, data security and personal-information protection, computer crime, and the like (for example, laws on unauthorized access to computer systems, on personal-data protection, and on the responsibilities of security researchers and penetration testers in your jurisdiction).",
+                  "You must comply on your own with all laws and regulations of your country or region on cybersecurity, data security and personal-information protection, computer crime, and the like (for example, laws on unauthorized access to computer systems, on personal-data protection, on the monitoring of employees, and on the responsibilities of incident responders and forensic examiners in your jurisdiction).",
                 )}
                 <span className="font-medium text-foreground">
                   {" "}

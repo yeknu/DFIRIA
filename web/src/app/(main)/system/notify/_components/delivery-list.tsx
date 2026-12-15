@@ -104,7 +104,7 @@ export function DeliveryList({ channels }: { channels: NotificationChannel[] }) 
           <TableHeader>
             <TableRow>
               <TableHead className="w-40">{t("Time")}</TableHead>
-              <TableHead>{t("Vulnerability")}</TableHead>
+              <TableHead>{t("Finding")}</TableHead>
               <TableHead className="w-40">{t("Channel")}</TableHead>
               <TableHead className="w-24">{t("Status")}</TableHead>
               <TableHead className="w-16">{t("Attempts")}</TableHead>

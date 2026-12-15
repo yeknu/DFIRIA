@@ -204,7 +204,7 @@ function FindingDetailInner() {
               <FindingRetestPanel key={id} findingId={id} readOnly={finding.inherited} onCompleted={load} />
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-sm">{t("Evidence / PoC")}</CardTitle>
+                  <CardTitle className="text-sm">{t("Evidence")}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {finding.evidence ? (
@@ -273,7 +273,7 @@ function FindingDetailInner() {
               </CardHeader>
               <CardContent className="divide-y">
                 {/* Vulnerability ID */}
-                <FieldRow label={t("Vulnerability ID")}>
+                <FieldRow label={t("Finding ID")}>
                   <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                     #{finding.id}
                   </code>
@@ -360,7 +360,7 @@ function FindingDetailInner() {
                 )}
 
                 {/* Vulnerability type */}
-                <FieldRow label={t("Vulnerability type")}>
+                <FieldRow label={t("Finding type")}>
                   {finding.vulnclass ? (
                     <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{finding.vulnclass}</code>
                   ) : (

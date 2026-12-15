@@ -61,7 +61,7 @@ const TABS = [
   { value: "graph", label: t("Exploration graph") },
   { value: "broadcast", label: t("Broadcast") },
   { value: "findings", label: t("Findings") },
-  { value: "retests", label: t("Retests") },
+  { value: "retests", label: t("Re-verifications") },
   { value: "assets", label: t("Test assets") },
   { value: "requests", label: t("Operator requests") },
   { value: "credentials", label: t("Credentials") },

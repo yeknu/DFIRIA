@@ -45,11 +45,11 @@ export function FindingRetestDialog({ findingId, findingName, onClose, onStarted
       onClose();
       toast.success(
         result.created
-          ? t("Retest started; click 'Retesting' to view the session")
-          : t("This vulnerability is already being retested; view the existing session"),
+          ? t("Re-verification started; click 'Re-verifying' to view the session")
+          : t("This finding is already being re-verified; view the existing session"),
       );
     } catch (e) {
-      toast.error(t("Failed to start retest: {error}", { error: (e as Error).message }));
+      toast.error(t("Failed to start re-verification: {error}", { error: (e as Error).message }));
     } finally {
       submitLock.current = false;
       setSubmitting(false);
@@ -60,11 +60,11 @@ export function FindingRetestDialog({ findingId, findingName, onClose, onStarted
     <Dialog open onOpenChange={(open) => !open && !submitLock.current && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("Retest vulnerability #{id}", { id: findingId })}</DialogTitle>
+          <DialogTitle>{t("Re-verify finding #{id}", { id: findingId })}</DialogTitle>
           <DialogDescription className="break-words">
             {findingName ? <span className="mb-2 block">{findingName}</span> : null}
             {t(
-              'Retest Agent reads the original evidence and test constraints, then runs targeted verification in a separate session. When the retest completes successfully and confirms the fix, the vulnerability status automatically becomes "Fixed"; other verdicts keep the current status.',
+              'The re-verification agent reads the original evidence and constraints, then checks the current state read-only in a separate session. When it confirms the remediation, the finding status automatically becomes "Fixed"; other verdicts keep the current status.',
             )}
           </DialogDescription>
         </DialogHeader>
@@ -91,7 +91,7 @@ export function FindingRetestDialog({ findingId, findingName, onClose, onStarted
           </Button>
           <Button disabled={submitting} onClick={() => void start()}>
             {submitting ? <Spinner data-icon="inline-start" /> : <RotateCcwIcon data-icon="inline-start" />}
-            {submitting ? t("Creating…") : t("Start retest")}
+            {submitting ? t("Creating…") : t("Start re-verification")}
           </Button>
         </DialogFooter>
       </DialogContent>

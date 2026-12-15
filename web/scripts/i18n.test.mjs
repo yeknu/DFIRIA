@@ -125,3 +125,14 @@ test("switching to Brazilian Portuguese persists the locale and reloads once", (
   assert.deepEqual(state.writes, [["artex.locale", "pt-BR"]]);
   assert.equal(state.reloads(), 1);
 });
+
+test("DFIRIA: Spanish browser tags pick the Spanish dictionary", () => {
+  for (const tag of ["es", "es-ES", "es-419", "ES-mx"]) {
+    const { api } = load({ languages: [tag] });
+    assert.equal(api.locale, "es");
+    assert.equal(api.intlLocale, "es-ES");
+  }
+  const { api } = load({ languages: ["es-ES"] });
+  assert.equal(api.t("Findings"), "Hallazgos");
+  assert.equal(api.t("DFIRIA — Incident Response & DFIR Console"), "DFIRIA — Consola de respuesta a incidentes y DFIR");
+});

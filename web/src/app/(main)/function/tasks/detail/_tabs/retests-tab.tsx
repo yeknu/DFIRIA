@@ -74,7 +74,7 @@ export function RetestsTab({ taskId }: { taskId: string }) {
       {error ? (
         <Alert variant="destructive">
           <AlertDescription>
-            {t("Failed to load task vulnerabilities: {error}", { error })}
+            {t("Failed to load task findings: {error}", { error })}
             <Button variant="outline" size="sm" onClick={refresh}>
               {t("Retry")}
             </Button>
@@ -85,11 +85,11 @@ export function RetestsTab({ taskId }: { taskId: string }) {
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle>
-              {t("Select a vulnerability")}
+              {t("Select a finding")}
               {data ? ` · ${data.total}` : ""}
             </CardTitle>
             <CardDescription>
-              {t("View retest history for this task's vulnerabilities, or start a new retest.")}
+              {t("View re-verification history for this task's findings, or start a new one.")}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex max-h-[32rem] flex-col overflow-y-auto">
@@ -100,7 +100,7 @@ export function RetestsTab({ taskId }: { taskId: string }) {
                 <Button
                   variant={finding.id === selectedId ? "secondary" : "ghost"}
                   className="h-auto w-full shrink-0 flex-col items-start gap-2 whitespace-normal py-3 text-left"
-                  aria-label={t("Select vulnerability: {name}", { name: findingLabel(finding) })}
+                  aria-label={t("Select finding: {name}", { name: findingLabel(finding) })}
                   aria-pressed={finding.id === selectedId}
                   onClick={() => setSelectedId(finding.id)}
                 >
@@ -115,9 +115,9 @@ export function RetestsTab({ taskId }: { taskId: string }) {
             {loaded && findings.length === 0 ? (
               <Empty>
                 <EmptyHeader>
-                  <EmptyTitle>{t("No vulnerabilities to retest")}</EmptyTitle>
+                  <EmptyTitle>{t("No findings to re-verify")}</EmptyTitle>
                   <EmptyDescription>
-                    {t("Once this task discovers vulnerabilities, you can manually start a retest here.")}
+                    {t("Once this task records findings, you can manually start a re-verification here.")}
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -128,7 +128,7 @@ export function RetestsTab({ taskId }: { taskId: string }) {
               <Button
                 variant="outline"
                 size="icon-sm"
-                aria-label={t("Previous page of vulnerabilities")}
+                aria-label={t("Previous page of findings")}
                 disabled={page === 1}
                 onClick={() => setPage(page - 1)}
               >
@@ -140,7 +140,7 @@ export function RetestsTab({ taskId }: { taskId: string }) {
               <Button
                 variant="outline"
                 size="icon-sm"
-                aria-label={t("Next page of vulnerabilities")}
+                aria-label={t("Next page of findings")}
                 disabled={page * PAGE_SIZE >= data.total}
                 onClick={() => setPage(page + 1)}
               >
@@ -156,7 +156,7 @@ export function RetestsTab({ taskId }: { taskId: string }) {
                 <h2 className="min-w-0 flex-1 break-words font-medium">{findingLabel(selected)}</h2>
                 <Button asChild variant="ghost" size="sm">
                   <Link href={`/function/findings/detail?id=${selected.finding_id || selected.id}`}>
-                    {t("Vulnerability details")} <ArrowUpRightIcon data-icon="inline-end" />
+                    {t("Finding details")} <ArrowUpRightIcon data-icon="inline-end" />
                   </Link>
                 </Button>
               </div>

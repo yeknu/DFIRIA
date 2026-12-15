@@ -120,7 +120,7 @@ function Row({
                 : `/function/findings/detail?id=${f.finding_id}&from_task=${contextTaskId}`
             }
             className="text-muted-foreground hover:text-primary inline-flex shrink-0 items-center gap-0.5 text-xs"
-            title={t("View vulnerability details")}
+            title={t("View finding details")}
           >
             {t("Details")}
             <ArrowUpRightIcon className="size-3" />
@@ -129,7 +129,7 @@ function Row({
       </div>
       {open && (
         <div className="bg-muted/30 px-4 pb-4 pl-11">
-          <div className="mb-1 text-xs font-medium text-muted-foreground">{t("Evidence / PoC")}</div>
+          <div className="mb-1 text-xs font-medium text-muted-foreground">{t("Evidence")}</div>
           <pre className="overflow-auto rounded-md border bg-background p-3 font-mono text-xs whitespace-pre-wrap">
             {f.evidence}
           </pre>
@@ -193,7 +193,7 @@ export function FindingsTab({ taskId }: { taskId: string }) {
     <Card className="overflow-hidden py-0">
       <CardContent className="px-0">
         <div className="flex items-center border-b px-4 py-2 text-xs text-muted-foreground">
-          <span className="min-w-0 flex-1">{t("Vulnerabilities")}</span>
+          <span className="min-w-0 flex-1">{t("Findings")}</span>
           <button
             type="button"
             className="inline-flex items-center gap-1 outline-none focus-visible:underline"

@@ -21,9 +21,9 @@ import type { FindingRetest } from "@/lib/types";
 
 const statusLabels = {
   pending: t("Waiting to start"),
-  running: t("Retesting"),
+  running: t("Re-verifying"),
   completed: t("Completed"),
-  failed: t("Retest failed"),
+  failed: t("Re-verification failed"),
   stopped: t("Stopped"),
 };
 const verdictLabels = { reproduced: t("Still reproducible"), fixed: t("Fixed"), inconclusive: t("Inconclusive") };
@@ -85,23 +85,25 @@ export function FindingRetestPanel({
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1.5">
-          <CardTitle>{t("Vulnerability retest")}</CardTitle>
+          <CardTitle>{t("Finding re-verification")}</CardTitle>
           <CardDescription>
-            {t("Verifies the current state in a separate session, keeping each retest's verdict and evidence.")}
+            {t(
+              "Verifies the current state in a separate session, keeping each re-verification's verdict and evidence.",
+            )}
           </CardDescription>
         </div>
         {running?.conversation_id != null ? (
           <Button asChild variant="outline" size="sm">
-            <Link href={`/chat?c=${running.conversation_id}`} title={t("View the running retest session")}>
+            <Link href={`/chat?c=${running.conversation_id}`} title={t("View the running re-verification session")}>
               <Spinner data-icon="inline-start" aria-hidden="true" />
-              {t("Retesting")}
+              {t("Re-verifying")}
             </Link>
           </Button>
         ) : null}
         {!running && !readOnly ? (
           <Button size="sm" onClick={() => setOpen(true)} disabled={items === null || !!error}>
             <RotateCcwIcon data-icon="inline-start" />
-            {t("Start retest")}
+            {t("Start re-verification")}
           </Button>
         ) : null}
       </CardHeader>
@@ -109,7 +111,7 @@ export function FindingRetestPanel({
         {error ? (
           <Alert variant="destructive">
             <AlertDescription>
-              {t("Failed to load retest records: {error}", { error })}
+              {t("Failed to load re-verification records: {error}", { error })}
               <Button variant="outline" size="sm" onClick={() => void load()}>
                 {t("Retry")}
               </Button>
@@ -120,9 +122,9 @@ export function FindingRetestPanel({
         {!error && items?.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyTitle>{t("No retest records")}</EmptyTitle>
+              <EmptyTitle>{t("No re-verification records")}</EmptyTitle>
               <EmptyDescription>
-                {t("Once the fix is deployed, start a retest to compare new and old evidence.")}
+                {t("Once remediation is in place, start a re-verification to compare new and old evidence.")}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -162,7 +164,7 @@ export function FindingRetestPanel({
                 ) : null}
                 {item.status === "completed" && item.evidence ? (
                   <details className="min-w-0">
-                    <summary className="cursor-pointer text-sm">{t("Retest evidence")}</summary>
+                    <summary className="cursor-pointer text-sm">{t("Re-verification evidence")}</summary>
                     <div className="mt-3 overflow-x-auto">
                       <Markdown text={item.evidence} />
                     </div>
