@@ -156,7 +156,10 @@ func (s *Server) assessFindingVerification(ctx context.Context, findingID int64,
 		}
 	}
 	if len(proofs) == 0 {
-		return db.VerificationUnverified, "no proof traffic bound"
+		// DFIRIA: an incident finding usually has no HTTP traffic. It can still
+		// reach verified when its evidence facts are verified and every quote
+		// appears in the recorded activity behind them.
+		return s.assessFindingVerificationFromFacts(ctx, finding, poe, quotes)
 	}
 	if db.IsCORSFinding(finding.VulnClass) {
 		for _, proof := range proofs {
@@ -206,6 +209,52 @@ func (s *Server) assessFindingVerification(ctx context.Context, findingID int64,
 			}
 		}
 		return db.VerificationUnverified, "quote not found in bound evidence: " + shortQuote(q)
+	}
+	return db.VerificationVerified, ""
+}
+
+// assessFindingVerificationFromFacts is the S1 receipt check for a finding
+// without proof traffic (DFIRIA). The same bar applies: POE L3 or higher and
+// every substantive quote found verbatim, here in the recorded tool output or
+// operator message behind each evidence fact. Any weak fact keeps it unverified.
+func (s *Server) assessFindingVerificationFromFacts(ctx context.Context, finding *db.DBFinding, poe int, quotes []string) (status, note string) {
+	if finding.NodeID == nil || *finding.NodeID <= 0 {
+		return db.VerificationUnverified, "no proof traffic bound and no evidence facts (finding has no exploration node)"
+	}
+	ev, reason, err := s.m.pg.FindingFactEvidenceForNode(ctx, *finding.NodeID)
+	if err != nil {
+		return db.VerificationNotAssessed, "evidence fact read error: " + err.Error()
+	}
+	if reason == "no evidence facts listed" {
+		return db.VerificationUnverified, "no proof traffic bound"
+	}
+	if reason != "" {
+		return db.VerificationUnverified, "no proof traffic bound; " + reason
+	}
+	if poe < verificationMinPOE {
+		return db.VerificationUnverified, fmt.Sprintf("POE L%d below L3", poe)
+	}
+	if len(quotes) == 0 {
+		return db.VerificationUnverified, "no evidence quotes provided"
+	}
+	var checked []string
+	for _, q := range quotes {
+		if utf8.RuneCountInString(normalizeEvidenceText(q)) >= verificationMinQuoteRunes {
+			checked = append(checked, q)
+		}
+	}
+	if len(checked) == 0 {
+		return db.VerificationUnverified, "evidence quote too short"
+	}
+	bodies := make([]boundBody, 0, len(ev.Texts))
+	for _, t := range ev.Texts {
+		bodies = append(bodies, boundBody{text: normalizeEvidenceText(t)})
+	}
+	for _, q := range checked {
+		nq := normalizeEvidenceText(q)
+		if nq == "" || !quoteInBodies(nq, bodies) {
+			return db.VerificationUnverified, "quote not found in the recorded output of the evidence facts: " + shortQuote(q)
+		}
 	}
 	return db.VerificationVerified, ""
 }

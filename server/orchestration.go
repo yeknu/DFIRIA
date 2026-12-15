@@ -487,8 +487,8 @@ func (s *Server) toolUpdateFindingReport() actool.CoreTool {
 			"finding_id":       map[string]any{"type": "integer", "description": "target vulnerability id (the id returned by report_finding)"},
 			"report":           strParam("full report text, Markdown format"),
 			"evidence_version": map[string]any{"type": "integer", "description": "evidence version returned by get_finding_traffic; prevents the report from overwriting newer evidence changes"},
-			"poe_level":        map[string]any{"type": "integer", "description": "proof-of-exploitation level 0-4: 1 error/timing/response variation, 2 structural manipulation, 3 actual data extracted, 4 critical impact. L3 is the minimum for verified. Omit or 0 when not proven."},
-			"evidence_quotes":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "exact lines copied from a bound proof/verification response body (get_finding_traffic). Never from memory; the server checks each one verbatim after whitespace normalization."},
+			"poe_level":        map[string]any{"type": "integer", "description": "proof level 0-4: 1 indirect signal (anomaly, timing, a single weak indicator), 2 corroborated indicators without the artifact itself, 3 the artifact or event itself quoted from recorded evidence (log line, registry value, file hash, EDR alert, or a captured response), 4 critical impact evidenced (credential theft, code execution, domain-wide compromise, data exfiltration). L3 is the minimum for verified. Omit or 0 when not proven."},
+			"evidence_quotes":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "exact lines copied from the recorded evidence: the evidence of the facts listed in the finding's evidence_fact_ids (read them with node detail), or a bound proof/verification response body (get_finding_traffic). Never from memory; the server checks each one verbatim after whitespace normalization against the recorded tool output or operator message behind those facts, or against the bound traffic."},
 		}, "finding_id", "report"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			var a struct {
@@ -549,7 +549,7 @@ func (s *Server) toolUpdateFindingReport() actool.CoreTool {
 			if status == db.VerificationVerified {
 				msg += fmt.Sprintf(" (POE L%d)", poe)
 			} else {
-				msg += " - " + note + "\nwarning: the report is saved but the finding is not verified. To reach verified, declare poe_level 3 or 4 and pass exact quotes copied from a bound proof/verification response body."
+				msg += " - " + note + "\nwarning: the report is saved but the finding is not verified. To reach verified, declare poe_level 3 or 4 and pass exact quotes copied from the evidence of the finding's evidence_fact_ids facts or from a bound proof/verification response body."
 			}
 			return actool.Text(msg), nil
 		})

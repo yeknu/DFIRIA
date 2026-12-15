@@ -380,6 +380,10 @@ type RecordFindingInput struct {
 	VulnClass, Name, Severity, Summary, Evidence, Worker string
 	Counterevidence, ConfidenceRationale                 string // optional; "" = not given
 	AssetIDs                                             []int64
+	// EvidenceFactIDs (DFIRIA) are task-local fact nodes the finding rests on.
+	// prove_goal re-verifies every one before a finding without bound traffic
+	// may close a goal; storing them grants no authority by itself.
+	EvidenceFactIDs []int64
 }
 
 type RecordedFinding struct {
@@ -418,7 +422,11 @@ func RecordFindingTx(ctx context.Context, tx *sql.Tx, in RecordFindingInput, pre
 	// ("High" -> "high"): the severity counters and the min_severity filter of
 	// the notification channels compare it exactly.
 	in.Severity = strings.ToLower(strings.TrimSpace(in.Severity))
-	payload, _ := json.Marshal(map[string]any{"vulnclass": in.VulnClass, "name": in.Name, "severity": in.Severity, "summary": in.Summary, "evidence": map[string]any{"by": in.Worker, "poc": in.Evidence}})
+	nodePayload := map[string]any{"vulnclass": in.VulnClass, "name": in.Name, "severity": in.Severity, "summary": in.Summary, "evidence": map[string]any{"by": in.Worker, "poc": in.Evidence}}
+	if ids := sortedUniqueInt64(in.EvidenceFactIDs); len(ids) > 0 {
+		nodePayload["evidence_fact_ids"] = ids
+	}
+	payload, _ := json.Marshal(nodePayload)
 	out := &RecordedFinding{}
 	if err := tx.QueryRow(`INSERT INTO exploration_nodes(exploration_id,kind,payload,priority,state,origin)
 VALUES($1,'finding',$2,9,'confirmed',$3) RETURNING id`, in.ExplorationID, string(payload), in.Worker).Scan(&out.NodeID); err != nil {
