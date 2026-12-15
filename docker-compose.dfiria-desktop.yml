@@ -1,0 +1,37 @@
+# DFIRIA on Docker Desktop (Windows/macOS), local-only.
+#
+#   docker compose -p dfiria -f docker-compose.yml -f docker-compose.desktop.yml \
+#     -f docker-compose.dfiria-desktop.yml up -d --build
+#
+# - Image tags dfiria*:local, so a build never replaces the artex*:local images
+#   of an ARTEX install on the same machine (set ARTEX_WORKER_IMAGE,
+#   ARTEX_EGRESS_PROXY_IMAGE, ARTEX_EGRESS_NET and ARTEX_TASK_NET_PREFIX in .env
+#   to the dfiria names as well).
+# - docker-compose.desktop.yml keeps the panel's data in named volumes (agent
+#   isolation needs them on Docker Desktop). The runner must see the same task
+#   directories, so it mounts the tasks/ and egress-audit/ subpaths of that
+#   volume instead of ./data, and tells the worker containers the volume's path
+#   inside the Docker VM (ARTEX_HOST_WORKSPACE_ROOT / ARTEX_HOST_AUDIT_ROOT in
+#   .env, e.g. /var/lib/docker/volumes/dfiria_data/_data/tasks). Both
+#   subdirectories must exist before the first start:
+#   docker run --rm -v dfiria_data:/d alpine mkdir -p /d/tasks /d/egress-audit
+services:
+  artex:
+    image: dfiria:local
+  artex-runner:
+    image: dfiria-runner:local
+    volumes:
+      - type: volume
+        source: data
+        target: /app/data/tasks
+        volume:
+          subpath: tasks
+      - type: volume
+        source: data
+        target: /app/data/egress-audit
+        volume:
+          subpath: egress-audit
+  artex-worker:
+    image: dfiria-worker:local
+  artex-egress-proxy:
+    image: dfiria-egress-proxy:local
