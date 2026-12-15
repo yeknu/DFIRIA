@@ -2813,5 +2813,21 @@
   "open": "未处理",
   "answered": "已回答",
   "granted": "已授予",
-  "denied": "已拒绝"
+  "denied": "已拒绝",
+  "Hosts": "主机",
+  "Accounts": "账户",
+  "Hostname": "主机名",
+  "FQDN": "FQDN",
+  "SID": "SID",
+  "Operating system": "操作系统",
+  "Account type": "账户类型",
+  "Privileged": "特权",
+  "Seen on hosts": "出现的主机",
+  "Yes": "是",
+  "No": "否",
+  "User account": "用户账户",
+  "Service account": "服务账户",
+  "Machine account": "计算机账户",
+  "Cloud account": "云账户",
+  "Unknown": "未知"
 }

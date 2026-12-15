@@ -43,6 +43,8 @@ var knownStringFields = map[string]string{
 	"method":       "method",
 	"service_type": "service_type",
 	"record_type":  "record_type",
+	"hostname":     "hostname",
+	"account":      "account",
 }
 
 // knownArrayFields maps DSL field name → SQL column name (array).
@@ -268,7 +270,7 @@ func ParseDSL(s string) (*astNode, error) {
 // fullTextCols are searched for bare-text tokens.
 var fullTextCols = []string{
 	"domain", "root_domain", "ip", "url", "page_title",
-	"icp", "service_name", "app_name", "app_description",
+	"icp", "service_name", "app_name", "app_description", "hostname", "account",
 }
 
 type whereBuilder struct {

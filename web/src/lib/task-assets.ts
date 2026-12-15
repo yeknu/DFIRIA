@@ -2,8 +2,10 @@ import { t } from "@/i18n";
 import type { NewAssetType } from "@/lib/types";
 
 const ASSET_TYPE_LABELS: Record<NewAssetType, string> = {
+  account: t("Account"),
   app: t("App"),
   endpoint: t("Endpoint"),
+  host: t("Host"),
   ip: "IP",
   root_domain: t("Root domain"),
   service: t("Service"),

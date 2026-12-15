@@ -559,6 +559,10 @@ func findArchiveAssetNaturalID(tx *sql.Tx, row map[string]any) (int64, bool, err
 		}
 	case "endpoint":
 		query, args = `SELECT id FROM assets WHERE type='endpoint' AND url=$1 AND method=$2`, []any{stringValue("url"), stringValue("method")}
+	case "host":
+		query, args = `SELECT id FROM assets WHERE type='host' AND hostname=$1`, []any{stringValue("hostname")}
+	case "account":
+		query, args = `SELECT id FROM assets WHERE type='account' AND account=$1`, []any{stringValue("account")}
 	default:
 		return 0, false, fmt.Errorf("unsupported archived asset type %q", typeName)
 	}

@@ -41,7 +41,7 @@ CREATE TRIGGER trg_companies_upd BEFORE UPDATE ON companies
 CREATE TABLE IF NOT EXISTS assets (
     id              BIGSERIAL PRIMARY KEY,
     type            TEXT NOT NULL CHECK (type IN (
-                        'root_domain','ip','subdomain','app','service','endpoint'
+                        'root_domain','ip','subdomain','app','service','endpoint','host','account'
                     )),
     company_id      BIGINT REFERENCES companies(id) ON DELETE SET NULL,
     -- explicit: caller/user selected the company; scope: derived from company_scope.
@@ -109,6 +109,20 @@ ALTER TABLE assets ALTER COLUMN company_source SET NOT NULL;
 ALTER TABLE assets DROP CONSTRAINT IF EXISTS assets_company_source_check;
 ALTER TABLE assets ADD CONSTRAINT assets_company_source_check
     CHECK (company_source IN ('explicit','scope'));
+-- DFIRIA: incident assets. A host is keyed by its lower-case short hostname,
+-- an account by its lower-case canonical name (DOMAIN\user or UPN); the
+-- details (OS, role, FQDN, SID, account type, privileged…) live in extra.
+ALTER TABLE assets ADD COLUMN IF NOT EXISTS hostname TEXT;
+ALTER TABLE assets ADD COLUMN IF NOT EXISTS account  TEXT;
+ALTER TABLE assets DROP CONSTRAINT IF EXISTS assets_type_check;
+ALTER TABLE assets ADD CONSTRAINT assets_type_check CHECK (type IN (
+    'root_domain','ip','subdomain','app','service','endpoint','host','account'));
+ALTER TABLE assets DROP CONSTRAINT IF EXISTS assets_dfiria_identity_check;
+ALTER TABLE assets ADD CONSTRAINT assets_dfiria_identity_check CHECK (
+    (type <> 'host' OR (hostname IS NOT NULL AND hostname <> ''))
+    AND (type <> 'account' OR (account IS NOT NULL AND account <> '')));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_av2_host    ON assets(hostname) WHERE type = 'host';
+CREATE UNIQUE INDEX IF NOT EXISTS uq_av2_account ON assets(account)  WHERE type = 'account';
 DROP TRIGGER IF EXISTS trg_av2_upd ON assets;
 CREATE TRIGGER trg_av2_upd BEFORE UPDATE ON assets
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();

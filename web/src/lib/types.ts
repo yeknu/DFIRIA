@@ -228,7 +228,7 @@ export interface TaskAssetView {
 }
 
 // ---- New unified asset model (new backend) ----
-export type NewAssetType = "root_domain" | "ip" | "subdomain" | "app" | "service" | "endpoint";
+export type NewAssetType = "root_domain" | "ip" | "subdomain" | "app" | "service" | "endpoint" | "host" | "account";
 
 export interface Asset {
   id: number;
@@ -261,6 +261,9 @@ export interface Asset {
   auth?: Record<string, unknown>[];
   method?: string;
   params?: Record<string, unknown>[];
+  // DFIRIA host / account keys (details in extra)
+  hostname?: string;
+  account?: string;
   extra?: Record<string, unknown>;
   last_seen: string;
   task_source?: string;
@@ -614,7 +617,17 @@ export interface FindingQuery {
 }
 
 // ---- Findings by asset (asset view) ----
-export type FindingAssetKind = "company" | "root_domain" | "subdomain" | "ip" | "service" | "app" | "endpoint" | "none";
+export type FindingAssetKind =
+  | "company"
+  | "root_domain"
+  | "subdomain"
+  | "ip"
+  | "service"
+  | "app"
+  | "endpoint"
+  | "host"
+  | "account"
+  | "none";
 
 // FindingAssetNode is one node of the asset tree. keys look like a:<id> (asset), c:<id>
 // (company), r:<domain> (root domain with no asset row), __none__ (no linked asset).

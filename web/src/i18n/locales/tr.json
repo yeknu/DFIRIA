@@ -2813,5 +2813,21 @@
   "open": "açık",
   "answered": "yanıtlandı",
   "granted": "verildi",
-  "denied": "reddedildi"
+  "denied": "reddedildi",
+  "Hosts": "Ana bilgisayarlar",
+  "Accounts": "Hesaplar",
+  "Hostname": "Ana bilgisayar adı",
+  "FQDN": "FQDN",
+  "SID": "SID",
+  "Operating system": "İşletim sistemi",
+  "Account type": "Hesap türü",
+  "Privileged": "Ayrıcalıklı",
+  "Seen on hosts": "Görüldüğü ana bilgisayarlar",
+  "Yes": "Evet",
+  "No": "Hayır",
+  "User account": "Kullanıcı hesabı",
+  "Service account": "Hizmet hesabı",
+  "Machine account": "Makine hesabı",
+  "Cloud account": "Bulut hesabı",
+  "Unknown": "Bilinmiyor"
 }

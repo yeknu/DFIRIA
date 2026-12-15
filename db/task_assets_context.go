@@ -88,6 +88,13 @@ target AS (
        ))
   )
   JOIN context_tasks ctx ON ctx.task_id=ts.task_id
+  UNION
+  -- DFIRIA: hosts and accounts have no domain/IP scope of their own; they are
+  -- visible to the tasks (and direct source tasks) that registered them.
+  SELECT a.id
+  FROM assets a
+  JOIN context_tasks ctx ON ctx.task_id = ANY(a.task_ids)
+  WHERE a.type IN ('host','account')
 )`
 
 // ListTaskScopeWithSources returns the current task's scope followed by the

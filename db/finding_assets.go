@@ -78,6 +78,8 @@ type assetRow struct {
 	port        int
 	serviceType string
 	appName     string
+	hostname    string // DFIRIA host
+	account     string // DFIRIA account
 }
 
 func (a *assetRow) coverageNode() CoverageGraphNode {
@@ -93,6 +95,12 @@ func (a *assetRow) coverageNode() CoverageGraphNode {
 // IP/domain row, and the parent-child pair would look fully duplicated on the
 // tree.
 func (a *assetRow) label() string {
+	switch a.kind {
+	case "host":
+		return a.hostname
+	case "account":
+		return a.account
+	}
 	if a.kind == "service" && a.url == "" {
 		if host, port := a.hostPort(); host != "" && port > 0 {
 			return host + ":" + strconv.Itoa(port)
@@ -113,7 +121,7 @@ func (a *assetRow) hostPort() (string, int) {
 const findingAssetSelectCols = `a.id, a.type, COALESCE(a.company_id,0),
        COALESCE(a.domain,''), COALESCE(a.root_domain,''), COALESCE(a.ip,''),
        COALESCE(a.url,''), COALESCE(a.port,0), COALESCE(a.service_type,''),
-       COALESCE(a.app_name,'')`
+       COALESCE(a.app_name,''), COALESCE(a.hostname,''), COALESCE(a.account,'')`
 
 func scanAssetRows(rows interface {
 	Next() bool
@@ -126,7 +134,7 @@ func scanAssetRows(rows interface {
 	for rows.Next() {
 		a := &assetRow{}
 		if err := rows.Scan(&a.id, &a.kind, &a.companyID, &a.domain, &a.rootDomain,
-			&a.ip, &a.url, &a.port, &a.serviceType, &a.appName); err != nil {
+			&a.ip, &a.url, &a.port, &a.serviceType, &a.appName, &a.hostname, &a.account); err != nil {
 			return nil, err
 		}
 		out = append(out, a)
@@ -570,7 +578,7 @@ func (d *DB) attachCompanyNodes(nodes map[string]*FindingAssetNode, parentOf map
 			continue
 		}
 		switch n.Kind {
-		case "root_domain", "ip", "app":
+		case "root_domain", "ip", "app", "host", "account":
 			want[n.CompanyID] = true
 		}
 	}
@@ -613,7 +621,7 @@ func (d *DB) attachCompanyNodes(nodes map[string]*FindingAssetNode, parentOf map
 			continue
 		}
 		switch n.Kind {
-		case "root_domain", "ip", "app":
+		case "root_domain", "ip", "app", "host", "account":
 			key := companyKey(n.CompanyID)
 			if _, ok := nodes[key]; !ok {
 				continue

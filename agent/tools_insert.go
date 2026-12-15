@@ -51,6 +51,10 @@ func assetInputLabel(item assetInputItem) string {
 	typ := strings.TrimSpace(item.Type)
 	var target string
 	switch {
+	case strings.TrimSpace(item.Hostname) != "":
+		target = strings.TrimSpace(item.Hostname)
+	case strings.TrimSpace(item.Account) != "":
+		target = strings.TrimSpace(item.Account)
 	case strings.TrimSpace(item.Domain) != "":
 		target = strings.TrimSpace(item.Domain)
 	case strings.TrimSpace(item.URL) != "":
@@ -81,7 +85,17 @@ func (t *ToolSet) SetAssetStore(as *db.AssetStore, cs *db.CompanyStore) {
 
 // assetInputItem is one element of the insert_assets "assets" array.
 type assetInputItem struct {
-	Type string `json:"type"` // root_domain|ip|subdomain|app|service|endpoint
+	Type string `json:"type"` // root_domain|ip|subdomain|app|service|endpoint|host|account
+
+	// ---- host / account (DFIRIA) ----
+	Hostname    string   `json:"hostname"`
+	OS          string   `json:"os"`
+	Role        string   `json:"role"`
+	Account     string   `json:"account"`
+	AccountType string   `json:"account_type"`
+	SID         string   `json:"sid"`
+	Privileged  *bool    `json:"privileged"`
+	Hosts       []string `json:"hosts"`
 
 	// ---- root_domain / subdomain ----
 	Domain      string   `json:"domain"`
@@ -165,7 +179,7 @@ func (t *ToolSet) insertAssets() actool.CoreTool {
 	return writeTool(
 		"insert_assets",
 		"Register newly discovered assets in bulk; multiple types can be mixed in one call (see the type enum).\n"+
-			"Required fields per type: root_domain→domain; ip→ip (must be IPv4/IPv6, not a hostname); subdomain→domain; app→app_name; service(HTTP)→url; service(non-HTTP)→service_name+port (at least one of ip/domain); endpoint→url+method. See each field's own description for the rest.\n"+
+			"Required fields per type: host→hostname; account→account; root_domain→domain; ip→ip (must be IPv4/IPv6, not a hostname); subdomain→domain; app→app_name; service(HTTP)→url; service(non-HTTP)→service_name+port (at least one of ip/domain); endpoint→url+method. See each field's own description for the rest.\n"+
 			"auth/technologies/params are append-merged, not overwritten.\n"+
 			"Returns: {results:[{index,id,type}], errors:[{index,error}]}",
 		obj(map[string]any{
@@ -177,9 +191,18 @@ func (t *ToolSet) insertAssets() actool.CoreTool {
 				"items": obj(map[string]any{
 					"type": map[string]any{
 						"type":        "string",
-						"enum":        []string{"root_domain", "ip", "subdomain", "app", "service", "endpoint"},
+						"enum":        []string{"root_domain", "ip", "subdomain", "app", "service", "endpoint", "host", "account"},
 						"description": "asset type",
 					},
+					// host / account (incident assets)
+					"hostname":     str("machine name (required for host), e.g. DC01 or dc01.corp.local; the short name is the merge key and the FQDN is kept"),
+					"os":           str("operating system (optional for host), e.g. Windows Server 2019"),
+					"role":         str("role of the host (optional), e.g. domain controller, file server, workstation, jump host"),
+					"account":      str("account name (required for account): DOMAIN\\user, user@domain or a user name, as seen in the evidence"),
+					"account_type": map[string]any{"type": "string", "enum": db.AccountTypes, "description": "kind of account (optional for account)"},
+					"sid":          str("security identifier (optional for account), e.g. S-1-5-21-…-1104"),
+					"privileged":   map[string]any{"type": "boolean", "description": "true when the account holds administrative or otherwise privileged rights (optional for account)"},
+					"hosts":        map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "hostnames where the account was seen (optional for account; merged with earlier values)"},
 					// root_domain / subdomain
 					"domain":      str("root domain or subdomain (required for root_domain/subdomain)"),
 					"icp":         str("ICP registration number (optional)"),
@@ -210,7 +233,7 @@ func (t *ToolSet) insertAssets() actool.CoreTool {
 					"category":    str("application category (optional)"),
 					"description": str("application description (optional)"),
 					"app_icp":     str("application ICP registration (optional)"),
-					"company_id":  intp("owning company id (optional for app type; an app cannot be auto-attributed via scope, so specify it explicitly. The id is returned by add_company_scope)"),
+					"company_id":  intp("owning company id (optional for app, host and account types; an app or account cannot be auto-attributed via scope, so specify it explicitly; a host is attributed through its ip when omitted. The id is returned by add_company_scope)"),
 					// service (http)
 					"url":         str("full URL, including scheme and port (required for HTTP service; service_type is auto-set to http)"),
 					"status_code": intp("HTTP response status code, e.g. 200/301/403/404 (optional)"),
@@ -377,6 +400,27 @@ func (t *ToolSet) insertAssets() actool.CoreTool {
 						Params: item.Params,
 						IP:     item.ServiceIP,
 						TaskID: taskID,
+					})
+
+				case "host":
+					id, err = t.as.UpsertHost(db.UpsertHostReq{
+						Hostname:  item.Hostname,
+						IP:        item.IP,
+						OS:        item.OS,
+						Role:      item.Role,
+						CompanyID: item.CompanyID,
+						TaskID:    taskID,
+					})
+
+				case "account":
+					id, err = t.as.UpsertAccount(db.UpsertAccountReq{
+						Account:     item.Account,
+						AccountType: item.AccountType,
+						SID:         item.SID,
+						Privileged:  item.Privileged,
+						Hosts:       item.Hosts,
+						CompanyID:   item.CompanyID,
+						TaskID:      taskID,
 					})
 
 				default:
@@ -604,11 +648,11 @@ func (t *ToolSet) listAssets() actool.CoreTool {
 		"Query the asset library: search by DSL expression, or fetch directly by id/ids; supports pagination. Only returns assets inside the test scope of [this task and directly related tasks].\n"+
 			"DSL: field=value fuzzy (ILIKE) | field==value exact | field!=value exclusion | numeric fields support > >= < <= | a bare word = full-text fuzzy; combine with AND/OR (AND binds tighter), parentheses for grouping. The asset type uses the separate type parameter, not the DSL.\n"+
 			"When neither id nor ids is passed, dsl must be non-empty (no unconditional full-table queries).\n"+
-			"Available fields: domain (root/sub/service domain), root_domain, ip, url, page_title, icp, service_name, app_name, method (e.g. GET/POST), service_type (http|other), record_type (e.g. A/CNAME), technology (array, =fuzzy ==exact), port/status_code/company_id (integer).\n"+
+			"Available fields: hostname (host assets), account (account assets), domain (root/sub/service domain), root_domain, ip, url, page_title, icp, service_name, app_name, method (e.g. GET/POST), service_type (http|other), record_type (e.g. A/CNAME), technology (array, =fuzzy ==exact), port/status_code/company_id (integer).\n"+
 			"Examples: status_code>=400 AND technology=shiro ; (port==80 OR port==443) AND technology=nginx",
 		obj(map[string]any{
 			"dsl":    str(`DSL query expression (syntax/fields in the tool description). Must be non-empty when id/ids are not passed.`),
-			"type":   str("asset type filter: root_domain|ip|subdomain|app|service|endpoint (a separate field, stackable with dsl; type alone is not enough for a query — dsl is still required)"),
+			"type":   str("asset type filter: host|account|root_domain|ip|subdomain|app|service|endpoint (a separate field, stackable with dsl; type alone is not enough for a query — dsl is still required)"),
 			"id":     intp("fetch directly by a single asset id (optional, mutually exclusive with dsl/type)"),
 			"ids":    map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": "fetch directly by multiple asset ids (optional, mutually exclusive with dsl/type)"},
 			"limit":  intp("return cap, default 10, max 100 (optional)"),

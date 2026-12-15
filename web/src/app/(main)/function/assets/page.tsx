@@ -11,10 +11,12 @@ import {
   LayoutTemplateIcon,
   LinkIcon,
   type LucideIcon,
+  MonitorIcon,
   NetworkIcon,
   RefreshCwIcon,
   SmartphoneIcon,
   Trash2Icon,
+  UserIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -63,6 +65,7 @@ import { t } from "@/i18n";
 import { api } from "@/lib/api";
 import { parseCompanyScopeText } from "@/lib/company-scope";
 import { httpHref } from "@/lib/http-href";
+import { accountDetails, accountTypeLabel, hostDetails } from "@/lib/incident-assets";
 import { httpStatusTone } from "@/lib/status";
 import type { Asset, Company, CompanyScopeRule } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -98,6 +101,8 @@ const PAGE_SIZES = [25, 50, 100, 200];
 
 const TABS: { key: string; label: string; icon: LucideIcon }[] = [
   { key: "company", label: t("Companies"), icon: BuildingIcon },
+  { key: "host", label: t("Hosts"), icon: MonitorIcon },
+  { key: "account", label: t("Accounts"), icon: UserIcon },
   { key: "root_domain", label: t("Root domains"), icon: GlobeIcon },
   { key: "ip", label: "IP", icon: NetworkIcon },
   { key: "subdomain", label: t("Subdomains"), icon: GlobeIcon },
@@ -531,6 +536,96 @@ export default function AssetsPage() {
         </TabsContent>
 
         {/* Apps */}
+        {/* Hosts (DFIRIA) */}
+        <TabsContent value="host" className="mt-0 flex min-h-0 flex-1 flex-col gap-2">
+          {searchBox}
+          <AssetCard
+            cols={["", "Hostname", "FQDN", "IP", "Operating system", "Role", ""]}
+            loaded={loaded}
+            total={total}
+            page={page}
+            size={size}
+            onSize={setSize}
+            onPage={setPage}
+            rows={currentRows}
+            selected={selected}
+            onToggleAll={(ids) => toggleSelectAll(ids)}
+          >
+            {slice(tabData("host")).map((a) => {
+              const x = hostDetails(a);
+              return (
+                <TableRow key={a.id} className={selected.has(a.id) ? "bg-muted/40" : undefined}>
+                  <TableCell className="w-8 pr-0">
+                    <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  </TableCell>
+                  <TableCell className="font-mono text-xs font-medium">{a.hostname || "—"}</TableCell>
+                  <TableCell className="font-mono text-xs">{x.fqdn || "—"}</TableCell>
+                  <TableCell className="font-mono text-xs">{x.ips.length > 0 ? x.ips.join(", ") : "—"}</TableCell>
+                  <TableCell className="text-xs">{x.os || "—"}</TableCell>
+                  <TableCell className="text-xs">{x.role || "—"}</TableCell>
+                  <TableCell className="w-8 pl-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => openDelete([a.id])}
+                      aria-label={t("Delete asset {name}", { name: a.hostname || a.id })}
+                    >
+                      <Trash2Icon className="size-3.5" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </AssetCard>
+        </TabsContent>
+
+        {/* Accounts (DFIRIA) */}
+        <TabsContent value="account" className="mt-0 flex min-h-0 flex-1 flex-col gap-2">
+          {searchBox}
+          <AssetCard
+            cols={["", "Account", "Account type", "SID", "Privileged", "Seen on hosts", ""]}
+            loaded={loaded}
+            total={total}
+            page={page}
+            size={size}
+            onSize={setSize}
+            onPage={setPage}
+            rows={currentRows}
+            selected={selected}
+            onToggleAll={(ids) => toggleSelectAll(ids)}
+          >
+            {slice(tabData("account")).map((a) => {
+              const x = accountDetails(a);
+              return (
+                <TableRow key={a.id} className={selected.has(a.id) ? "bg-muted/40" : undefined}>
+                  <TableCell className="w-8 pr-0">
+                    <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  </TableCell>
+                  <TableCell className="font-mono text-xs font-medium">{x.displayName || "—"}</TableCell>
+                  <TableCell className="text-xs">{x.accountType ? accountTypeLabel(x.accountType) : "—"}</TableCell>
+                  <TableCell className="font-mono text-xs">{x.sid || "—"}</TableCell>
+                  <TableCell className="text-xs">
+                    {x.privileged === undefined ? "—" : x.privileged ? t("Yes") : t("No")}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{x.hosts.length > 0 ? x.hosts.join(", ") : "—"}</TableCell>
+                  <TableCell className="w-8 pl-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => openDelete([a.id])}
+                      aria-label={t("Delete asset {name}", { name: a.account || a.id })}
+                    >
+                      <Trash2Icon className="size-3.5" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </AssetCard>
+        </TabsContent>
+
         <TabsContent value="app" className="mt-0 flex min-h-0 flex-1 flex-col gap-2">
           {searchBox}
           <AssetCard

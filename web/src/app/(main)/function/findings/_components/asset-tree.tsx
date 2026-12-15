@@ -10,10 +10,12 @@ import {
   LayoutTemplateIcon,
   LinkIcon,
   type LucideIcon,
+  MonitorIcon,
   NetworkIcon,
   RefreshCwIcon,
   SearchIcon,
   SmartphoneIcon,
+  UserIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -31,6 +33,8 @@ const KIND_ICON: Record<FindingAssetKind, LucideIcon> = {
   app: SmartphoneIcon,
   service: LayoutTemplateIcon,
   endpoint: LinkIcon,
+  host: MonitorIcon,
+  account: UserIcon,
   none: CircleDashedIcon,
 };
 
@@ -42,6 +46,8 @@ const KIND_LABEL: Record<FindingAssetKind, string> = {
   app: t("App"),
   service: t("Service"),
   endpoint: t("Endpoint"),
+  host: t("Host"),
+  account: t("Account"),
   none: t("Unlinked"),
 };
 

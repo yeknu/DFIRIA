@@ -513,6 +513,16 @@ func (s *Server) insertAssets(w http.ResponseWriter, r *http.Request) {
 			// endpoint
 			Method string           `json:"method"`
 			Params []map[string]any `json:"params"`
+			// host / account (DFIRIA)
+			Hostname    string   `json:"hostname"`
+			OS          string   `json:"os"`
+			Role        string   `json:"role"`
+			Account     string   `json:"account"`
+			AccountType string   `json:"account_type"`
+			SID         string   `json:"sid"`
+			Privileged  *bool    `json:"privileged"`
+			Hosts       []string `json:"hosts"`
+			CompanyID   *int64   `json:"company_id"`
 		} `json:"assets"`
 	}
 	if err := decode(w, r, &req); err != nil {
@@ -570,6 +580,10 @@ func (s *Server) insertAssets(w http.ResponseWriter, r *http.Request) {
 				svcIP = a.IP
 			}
 			id, err = as.UpsertEndpoint(db.UpsertEndpointReq{URL: a.URL, Method: a.Method, Params: a.Params, IP: svcIP, TaskID: req.TaskID})
+		case "host":
+			id, err = as.UpsertHost(db.UpsertHostReq{Hostname: a.Hostname, IP: a.IP, OS: a.OS, Role: a.Role, CompanyID: a.CompanyID, TaskID: req.TaskID})
+		case "account":
+			id, err = as.UpsertAccount(db.UpsertAccountReq{Account: a.Account, AccountType: a.AccountType, SID: a.SID, Privileged: a.Privileged, Hosts: a.Hosts, CompanyID: a.CompanyID, TaskID: req.TaskID})
 		default:
 			errs = append(errs, errEntry{Index: i, Error: "unknown type: " + a.Type})
 			continue

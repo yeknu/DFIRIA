@@ -10,10 +10,12 @@ import {
   LayoutTemplateIcon,
   LinkIcon,
   type LucideIcon,
+  MonitorIcon,
   NetworkIcon,
   PlusIcon,
   SmartphoneIcon,
   Trash2Icon,
+  UserIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -42,6 +44,7 @@ import { t } from "@/i18n";
 import { api } from "@/lib/api";
 import { parseCompanyScopeText } from "@/lib/company-scope";
 import { formatBytes } from "@/lib/format";
+import { accountDetails, accountTypeLabel, hostDetails } from "@/lib/incident-assets";
 import { setVisibleInterval } from "@/lib/polling";
 import { httpStatusTone } from "@/lib/status";
 import { taskAssetSourceLabel } from "@/lib/task-assets";
@@ -61,6 +64,8 @@ const METHOD_COLOR: Record<string, string> = {
 };
 
 const TABS: { key: NewAssetType; label: string; icon: LucideIcon }[] = [
+  { key: "host", label: t("Host"), icon: MonitorIcon },
+  { key: "account", label: t("Account"), icon: UserIcon },
   { key: "root_domain", label: t("Root domain"), icon: GlobeIcon },
   { key: "ip", label: "IP", icon: NetworkIcon },
   { key: "subdomain", label: t("Subdomain"), icon: GlobeIcon },
@@ -89,6 +94,10 @@ function assetLabel(asset: Asset): string {
     }
     case "endpoint":
       return firstText([[asset.method, asset.url].filter(Boolean).join(" ")], `#${asset.id}`);
+    case "host":
+      return firstText([asset.hostname], `#${asset.id}`);
+    case "account":
+      return firstText([accountDetails(asset).displayName], `#${asset.id}`);
   }
 }
 
@@ -663,6 +672,68 @@ export function AssetsTab({ taskId }: { taskId: string }) {
                         );
                       })
                     )}
+                  </TableCell>
+                  <TableCell>
+                    <SourceCell asset={asset} />
+                  </TableCell>
+                  <TableCell className="w-16">{removeButton(asset)}</TableCell>
+                </TableRow>
+              );
+            })}
+          </AssetCard>
+        </TabsContent>
+
+        <TabsContent value="host" className="mt-0 flex min-h-0 flex-1 flex-col">
+          <AssetCard
+            cols={[t("Hostname"), t("FQDN"), "IP", t("Operating system"), t("Role"), t("Source"), t("Actions")]}
+            {...commonCardProps}
+          >
+            {rows.map((asset) => {
+              const host = hostDetails(asset);
+              return (
+                <TableRow key={asset.id}>
+                  <TableCell className="font-mono text-xs font-medium">{asset.hostname || "—"}</TableCell>
+                  <TableCell className="font-mono text-xs">{host.fqdn || "—"}</TableCell>
+                  <TableCell className="font-mono text-xs">{host.ips.length > 0 ? host.ips.join(", ") : "—"}</TableCell>
+                  <TableCell className="text-xs">{host.os || "—"}</TableCell>
+                  <TableCell className="text-xs">{host.role || "—"}</TableCell>
+                  <TableCell>
+                    <SourceCell asset={asset} />
+                  </TableCell>
+                  <TableCell className="w-16">{removeButton(asset)}</TableCell>
+                </TableRow>
+              );
+            })}
+          </AssetCard>
+        </TabsContent>
+
+        <TabsContent value="account" className="mt-0 flex min-h-0 flex-1 flex-col">
+          <AssetCard
+            cols={[
+              t("Account"),
+              t("Account type"),
+              "SID",
+              t("Privileged"),
+              t("Seen on hosts"),
+              t("Source"),
+              t("Actions"),
+            ]}
+            {...commonCardProps}
+          >
+            {rows.map((asset) => {
+              const account = accountDetails(asset);
+              return (
+                <TableRow key={asset.id}>
+                  <TableCell className="font-mono text-xs font-medium">{account.displayName || "—"}</TableCell>
+                  <TableCell className="text-xs">
+                    {account.accountType ? accountTypeLabel(account.accountType) : "—"}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{account.sid || "—"}</TableCell>
+                  <TableCell className="text-xs">
+                    {account.privileged === undefined ? "—" : account.privileged ? t("Yes") : t("No")}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {account.hosts.length > 0 ? account.hosts.join(", ") : "—"}
                   </TableCell>
                   <TableCell>
                     <SourceCell asset={asset} />

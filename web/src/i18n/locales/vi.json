@@ -2813,5 +2813,21 @@
   "open": "đang mở",
   "answered": "đã trả lời",
   "granted": "đã cấp",
-  "denied": "đã từ chối"
+  "denied": "đã từ chối",
+  "Hosts": "Máy chủ",
+  "Accounts": "Tài khoản",
+  "Hostname": "Tên máy",
+  "FQDN": "FQDN",
+  "SID": "SID",
+  "Operating system": "Hệ điều hành",
+  "Account type": "Loại tài khoản",
+  "Privileged": "Đặc quyền",
+  "Seen on hosts": "Thấy trên các máy",
+  "Yes": "Có",
+  "No": "Không",
+  "User account": "Tài khoản người dùng",
+  "Service account": "Tài khoản dịch vụ",
+  "Machine account": "Tài khoản máy",
+  "Cloud account": "Tài khoản đám mây",
+  "Unknown": "Không rõ"
 }

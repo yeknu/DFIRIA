@@ -2813,5 +2813,21 @@
   "open": "aberta",
   "answered": "respondida",
   "granted": "concedido",
-  "denied": "negado"
+  "denied": "negado",
+  "Hosts": "Hosts",
+  "Accounts": "Contas",
+  "Hostname": "Nome do host",
+  "FQDN": "FQDN",
+  "SID": "SID",
+  "Operating system": "Sistema operacional",
+  "Account type": "Tipo de conta",
+  "Privileged": "Privilegiada",
+  "Seen on hosts": "Vista nos hosts",
+  "Yes": "Sim",
+  "No": "Não",
+  "User account": "Conta de usuário",
+  "Service account": "Conta de serviço",
+  "Machine account": "Conta de máquina",
+  "Cloud account": "Conta de nuvem",
+  "Unknown": "Desconhecido"
 }
