@@ -42,6 +42,7 @@ import { api } from "@/lib/api";
 import { setVisibleInterval } from "@/lib/polling";
 import type { LLMProfile, Task } from "@/lib/types";
 
+import { AccessesTab } from "./_tabs/accesses-tab";
 import { AssetsTab } from "./_tabs/assets-tab";
 import { BroadcastTab } from "./_tabs/broadcast-tab";
 import { CoverageGraphTab } from "./_tabs/coverage-graph-tab";
@@ -49,7 +50,6 @@ import { CredentialsTab } from "./_tabs/credentials-tab";
 import { FindingsTab } from "./_tabs/findings-tab";
 import { GraphTab } from "./_tabs/graph-tab";
 import { InterceptTab } from "./_tabs/intercept-tab";
-import { M365Tab } from "./_tabs/m365-tab";
 import { OverviewTab } from "./_tabs/overview-tab";
 import { ReportTab } from "./_tabs/report-tab";
 import { RequestsTab } from "./_tabs/requests-tab";
@@ -65,7 +65,7 @@ const TABS = [
   { value: "retests", label: t("Re-verifications") },
   { value: "assets", label: t("Test assets") },
   { value: "requests", label: t("Operator requests") },
-  { value: "m365", label: t("Microsoft 365") },
+  { value: "accesses", label: t("Accesses") },
   { value: "credentials", label: t("Credentials") },
   { value: "coverage", label: t("Asset coverage") },
   { value: "intercept", label: t("Interception approval") },
@@ -541,8 +541,8 @@ function TaskDetailInner() {
         <TabsContent value="requests" className="mt-0">
           <RequestsTab taskId={id} />
         </TabsContent>
-        <TabsContent value="m365" className="mt-0">
-          <M365Tab taskId={id} />
+        <TabsContent value="accesses" className="mt-0">
+          <AccessesTab taskId={id} />
         </TabsContent>
         <TabsContent value="credentials" className="mt-0">
           <CredentialsTab taskId={id} />

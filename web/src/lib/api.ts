@@ -9,6 +9,8 @@ import { MOCK } from "@/lib/mock/enabled";
 import { mockHandle } from "@/lib/mock/handler";
 import { SSEStream } from "@/lib/sse";
 import type {
+  AccessTemplate,
+  AccessUsage,
   ActiveFindingRetest,
   Activity,
   Agent,
@@ -24,6 +26,8 @@ import type {
   ChatAttachment,
   ChatBridge,
   ChatBridgeIdentity,
+  Client,
+  ClientAccess,
   CommandRecord,
   Company,
   CompanyScopeMutation,
@@ -68,7 +72,6 @@ import type {
   LLMTask,
   M365Authorization,
   M365Collection,
-  M365Config,
   MCPServer,
   MCPTool,
   MissingSkill,
@@ -104,6 +107,7 @@ import type {
   TaskAssetMutation,
   TaskAssetScopeMutation,
   TaskCategory,
+  TaskClientView,
   TaskConstraint,
   TaskCredential,
   TaskCredentialInput,
@@ -344,6 +348,8 @@ export const api = {
     coverageEnabled?: boolean;
     interceptRules?: AssetInterceptRuleInput[];
     credentials?: TaskCredentialInput[];
+    clientId?: number;
+    accessIds?: number[];
   }) =>
     post<Task>("/tasks", {
       name: input.name ?? "",
@@ -360,6 +366,8 @@ export const api = {
       coverage_enabled: input.coverageEnabled ?? true, // on by default; false disables the asset coverage feature
       intercept_rules: input.interceptRules ?? [], // task-level asset interception rules
       credentials: input.credentials ?? [], // test accounts declared at creation; an empty password = the agent generates and records it (#3)
+      client_id: input.clientId ?? null, // DFIRIA: the client the investigation is for
+      access_ids: input.accessIds ?? [], // DFIRIA: accesses of that client the agents may use
     }),
   taskCategories: () => get<{ categories: TaskCategory[] }>("/task-categories").then((r) => arr(r.categories)),
   updateTask: (id: string, input: { name?: string; pinned?: boolean }) => patch<Task>(`/tasks/${id}`, input),
@@ -371,11 +379,38 @@ export const api = {
     post<TaskCredential>(`/tasks/${id}/credentials`, input),
   deleteTaskCredential: (id: string, cid: number) => del(`/tasks/${id}/credentials/${cid}`),
   // Microsoft 365 connector (DFIRIA)
-  m365Config: () => get<M365Config>("/m365/config"),
-  saveM365Config: (body: { tenant_id: string; client_id: string; certificate: string; private_key: string }) =>
-    put<M365Config>("/m365/config", body),
-  deleteM365Config: () => del<{ ok: boolean }>("/m365/config"),
-  testM365Config: () => post<{ ok: boolean; error?: string }>("/m365/test"),
+  // Clients and accesses (DFIRIA)
+  clients: () => get<Client[]>("/clients").then((r) => arr(r)),
+  createClient: (body: { name: string; domains: string[]; allowed_llm_profile_ids: number[]; notes: string }) =>
+    post<Client>("/clients", body),
+  updateClient: (
+    id: number,
+    body: { name: string; domains: string[]; allowed_llm_profile_ids: number[]; notes: string },
+  ) => put<Client>(`/clients/${id}`, body),
+  accessTemplates: () => get<AccessTemplate[]>("/access-templates").then((r) => arr(r)),
+  accesses: (clientId?: number) =>
+    get<ClientAccess[]>(clientId ? `/accesses?client_id=${clientId}` : "/accesses").then((r) => arr(r)),
+  createAccess: (body: {
+    client_id: number;
+    type: string;
+    name: string;
+    description: string;
+    values: Record<string, string>;
+    enabled: boolean;
+  }) => post<ClientAccess>("/accesses", body),
+  updateAccess: (
+    id: number,
+    body: { name: string; description: string; values: Record<string, string>; enabled: boolean },
+  ) => put<ClientAccess>(`/accesses/${id}`, body),
+  deleteAccess: (id: number) => del<{ ok: boolean }>(`/accesses/${id}`),
+  testAccess: (id: number) => post<{ ok: boolean; error?: string }>(`/accesses/${id}/test`),
+  accessUsage: (id: number) => get<AccessUsage[]>(`/accesses/${id}/usage`).then((r) => arr(r)),
+  taskClient: (id: string) => get<TaskClientView>(`/tasks/${id}/client`),
+  setTaskClient: (id: string, clientId: number | null) =>
+    put<TaskClientView>(`/tasks/${id}/client`, { client_id: clientId }),
+  grantTaskAccess: (id: string, accessId: number) =>
+    post<TaskClientView>(`/tasks/${id}/accesses`, { access_id: accessId }),
+  revokeTaskAccess: (id: string, accessId: number) => del<TaskClientView>(`/tasks/${id}/accesses/${accessId}`),
   m365Authorization: (id: string) => get<M365Authorization | null>(`/tasks/${id}/m365/authorization`),
   saveM365Authorization: (
     id: string,
@@ -383,8 +418,10 @@ export const api = {
   ) => put<M365Authorization>(`/tasks/${id}/m365/authorization`, body),
   deleteM365Authorization: (id: string) => del<{ ok: boolean }>(`/tasks/${id}/m365/authorization`),
   m365Collections: (id: string) => get<M365Collection[]>(`/tasks/${id}/m365/collections`).then((r) => arr(r)),
-  startM365Collection: (id: string, body: { upn: string; from: string; to: string; sources: string[] }) =>
-    post<M365Collection>(`/tasks/${id}/m365/collections`, body),
+  startM365Collection: (
+    id: string,
+    body: { access_id: number; upn: string; from: string; to: string; sources: string[] },
+  ) => post<M365Collection>(`/tasks/${id}/m365/collections`, body),
   operatorRequests: (id: string) => get<OperatorRequest[]>(`/tasks/${id}/operator-requests`).then((r) => arr(r)),
   resolveOperatorRequest: (id: string, rid: number, status: OperatorRequestStatus, answer: string) =>
     post<OperatorRequest>(`/tasks/${id}/operator-requests/${rid}/resolve`, { status, answer }),

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -51,52 +52,66 @@ func EvidenceDir(dataDir string, taskID int64, dir string) string {
 // (tasks/<id>/<run>), in the main image and in the sandbox alike.
 func RelativeToRunDir(dir string) string { return "../evidence/m365/" + dir }
 
-// Signer loads and validates the stored app registration.
-func (r *Runner) Signer() (*Signer, error) {
-	cfg, err := r.DB.M365Credentials()
-	if err != nil {
-		return nil, err
-	}
-	if cfg.TenantID == "" || cfg.ClientID == "" || cfg.CertPEM == "" || !cfg.KeySet {
-		return nil, errors.New("the Microsoft 365 connector is not configured: Settings → Microsoft 365")
-	}
-	return ParseCredentials(Credentials{TenantID: cfg.TenantID, ClientID: cfg.ClientID, CertPEM: cfg.CertPEM, KeyPEM: cfg.KeyPEM})
+// SignerFromAccess builds the signer of a client access of type m365: config
+// carries tenant_id, client_id and certificate, secret the private_key.
+func SignerFromAccess(cfg, secret map[string]string) (*Signer, error) {
+	return ParseCredentials(Credentials{
+		TenantID: cfg["tenant_id"], ClientID: cfg["client_id"], CertPEM: cfg["certificate"], KeyPEM: secret["private_key"],
+	})
 }
 
-// Test requests a token with the stored configuration.
-func (r *Runner) Test(ctx context.Context) error {
-	s, err := r.Signer()
+// Start checks, at the time of the request, that the access is granted to the
+// task and belongs to the task's client, that the account is in one of that
+// client's domains and inside the authorization recorded for the task, and
+// starts the collection in the background. Every attempt is recorded in the
+// access usage log.
+func (r *Runner) Start(taskID, accessID int64, req Request, requestedBy string) (c db.M365Collection, err error) {
+	var clientID int64
+	defer func() {
+		detail := req.UPN
+		if err != nil {
+			detail += ": " + err.Error()
+		} else {
+			detail += fmt.Sprintf(" (collection #%d)", c.ID)
+		}
+		r.DB.RecordAccessUse(accessID, clientID, taskID, requestedBy, "m365_collect", err == nil, detail)
+	}()
+	acc, secret, client, err := r.DB.UseTaskAccess(taskID, accessID)
+	clientID = client.ID
 	if err != nil {
-		return err
+		return c, err
 	}
-	return NewClient(s, r.Options...).Ping(ctx)
-}
-
-// Start validates the request against the task's authorization and starts the
-// collection in the background. It returns the recorded collection.
-func (r *Runner) Start(taskID int64, req Request, requestedBy string) (db.M365Collection, error) {
+	if acc.Type != "m365" {
+		return c, fmt.Errorf("access #%d is a %s access, not Microsoft 365", accessID, acc.Type)
+	}
 	auth, err := r.DB.M365AuthorizationFor(taskID)
 	if err != nil {
-		return db.M365Collection{}, err
+		return c, err
 	}
-	if err := req.Validate(Scope{Custodians: auth.Custodians, From: auth.From, To: auth.To}, time.Now()); err != nil {
-		return db.M365Collection{}, err
+	if err = req.Validate(Scope{Custodians: auth.Custodians, From: auth.From, To: auth.To}, time.Now()); err != nil {
+		return c, err
 	}
-	signer, err := r.Signer()
+	if len(client.Domains) == 0 {
+		return c, fmt.Errorf("client %s has no domains recorded: add them on the Accesses page before collecting", client.Name)
+	}
+	if !client.ClientOwnsDomain(db.DomainOf(req.UPN)) {
+		return c, fmt.Errorf("%s is not in a domain of client %s (%s)", req.UPN, client.Name, strings.Join(client.Domains, ", "))
+	}
+	signer, err := SignerFromAccess(acc.Config, secret)
 	if err != nil {
-		return db.M365Collection{}, err
+		return c, fmt.Errorf("access #%d: %w", accessID, err)
 	}
 	r.mu.Lock()
 	if r.busy >= MaxConcurrent {
 		r.mu.Unlock()
-		return db.M365Collection{}, fmt.Errorf("%d Microsoft 365 collections are already running: wait for one to finish", MaxConcurrent)
+		return c, fmt.Errorf("%d Microsoft 365 collections are already running: wait for one to finish", MaxConcurrent)
 	}
 	r.busy++
 	r.mu.Unlock()
 	release := func() { r.mu.Lock(); r.busy--; r.mu.Unlock() }
 
-	c, err := r.DB.CreateM365Collection(db.M365Collection{
-		TaskID: taskID, UPN: req.UPN, From: req.From, To: req.To, Sources: req.Sources, RequestedBy: requestedBy,
+	c, err = r.DB.CreateM365Collection(db.M365Collection{
+		TaskID: taskID, AccessID: accessID, UPN: req.UPN, From: req.From, To: req.To, Sources: req.Sources, RequestedBy: requestedBy,
 	})
 	if err != nil {
 		release()

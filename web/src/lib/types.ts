@@ -2004,21 +2004,6 @@ export type OperatorRequest = {
 
 // ---- Microsoft 365 connector (DFIRIA) ----
 
-export interface M365CertificateInfo {
-  subject: string;
-  not_after: string;
-  sha1_thumbprint: string;
-  x5t_s256: string;
-}
-
-export interface M365Config {
-  tenant_id: string;
-  client_id: string;
-  certificate?: M365CertificateInfo;
-  private_key_set: boolean;
-  configured: boolean;
-}
-
 export interface M365Authorization {
   task_id: number;
   custodians: string[];
@@ -2045,6 +2030,7 @@ export interface M365SourceResult {
 export interface M365Collection {
   id: number;
   task_id: number;
+  access_id: number;
   upn: string;
   from: string;
   to: string;
@@ -2068,3 +2054,66 @@ export const M365_SOURCES = [
   "message_trace",
   "alerts",
 ] as const;
+
+// ---- Clients and accesses (DFIRIA) ----
+
+export interface Client {
+  id: number;
+  name: string;
+  domains: string[];
+  allowed_llm_profile_ids: number[];
+  notes: string;
+  access_count: number;
+  created_at: string;
+}
+
+export interface AccessTemplateField {
+  key: string;
+  label: string;
+  kind: "text" | "textarea" | "secret";
+  required: boolean;
+  help?: string;
+}
+
+export interface AccessTemplate {
+  type: string;
+  label: string;
+  description: string;
+  fields: AccessTemplateField[];
+  agent_hint: string;
+}
+
+export interface ClientAccess {
+  id: number;
+  client_id: number;
+  client_name: string;
+  type: string;
+  name: string;
+  description: string;
+  config: Record<string, string>;
+  secret_fields_set: string[];
+  enabled: boolean;
+  last_test_at?: string;
+  last_test_ok?: boolean;
+  last_test_error?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AccessUsage {
+  id: number;
+  access_id?: number;
+  client_id: number;
+  task_id: number;
+  actor: string;
+  action: string;
+  ok: boolean;
+  detail: string;
+  at: string;
+}
+
+export interface TaskClientView {
+  client: Client | null;
+  granted: ClientAccess[];
+  available: ClientAccess[];
+}

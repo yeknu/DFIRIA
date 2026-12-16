@@ -9,17 +9,12 @@ import (
 	"time"
 )
 
-// Microsoft 365 connector (DFIRIA). The app registration lives in settings
-// (the private key encrypted, secretSettingKeys); the authorization the
-// operator records per task bounds every collection, and each collection is a
-// row whose files live in tasks/<id>/evidence/m365/<dir>.
+// Microsoft 365 connector (DFIRIA). The app registration is a client access
+// (clients.go, template m365); the authorization the operator records per task
+// bounds every collection, and each collection is a row whose files live in
+// tasks/<id>/evidence/m365/<dir>.
 
 const (
-	SettingM365TenantID    = "m365_tenant_id"
-	SettingM365ClientID    = "m365_client_id"
-	SettingM365Certificate = "m365_certificate"
-	SettingM365PrivateKey  = "m365_private_key" // encrypted at rest
-
 	M365CollectionRunning     = "running"
 	M365CollectionDone        = "done"
 	M365CollectionFailed      = "failed"
@@ -28,59 +23,6 @@ const (
 	m365MaxCustodians = 20
 	m365TextMax       = 2000
 )
-
-// M365Config is the stored app registration. KeyPEM is only filled by
-// M365Credentials (the agents and the HTTP API never see it).
-type M365Config struct {
-	TenantID string `json:"tenant_id"`
-	ClientID string `json:"client_id"`
-	CertPEM  string `json:"certificate"`
-	KeyPEM   string `json:"-"`
-	KeySet   bool   `json:"private_key_set"`
-}
-
-// M365Credentials reads the app registration, private key included.
-func (d *DB) M365Credentials() (M365Config, error) {
-	var c M365Config
-	for key, dst := range map[string]*string{
-		SettingM365TenantID: &c.TenantID, SettingM365ClientID: &c.ClientID,
-		SettingM365Certificate: &c.CertPEM, SettingM365PrivateKey: &c.KeyPEM,
-	} {
-		v, _, err := d.GetSetting(key)
-		if err != nil {
-			return M365Config{}, err
-		}
-		*dst = v
-	}
-	c.KeySet = c.KeyPEM != ""
-	return c, nil
-}
-
-// SaveM365Config stores the app registration. An empty keyPEM keeps the stored
-// key (the UI never receives it back to resend it).
-func (d *DB) SaveM365Config(tenantID, clientID, certPEM, keyPEM string) error {
-	vals := map[string]string{
-		SettingM365TenantID:    strings.TrimSpace(tenantID),
-		SettingM365ClientID:    strings.TrimSpace(clientID),
-		SettingM365Certificate: strings.TrimSpace(certPEM),
-	}
-	if strings.TrimSpace(keyPEM) != "" {
-		vals[SettingM365PrivateKey] = strings.TrimSpace(keyPEM)
-	}
-	for k, v := range vals {
-		if err := d.SetSetting(k, v); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// DeleteM365Config removes the app registration, private key included.
-func (d *DB) DeleteM365Config() error {
-	_, err := d.Exec(`DELETE FROM settings WHERE key = ANY(ARRAY[$1,$2,$3,$4])`,
-		SettingM365TenantID, SettingM365ClientID, SettingM365Certificate, SettingM365PrivateKey)
-	return err
-}
 
 // M365Authorization is what the operator authorized for a task.
 type M365Authorization struct {
@@ -95,7 +37,7 @@ type M365Authorization struct {
 }
 
 // ErrM365NotAuthorized: the task has no recorded authorization.
-var ErrM365NotAuthorized = errors.New("no Microsoft 365 authorization is recorded for this task: the operator records it on the task's Microsoft 365 tab")
+var ErrM365NotAuthorized = errors.New("no Microsoft 365 authorization is recorded for this task: the operator records it on the task's Accesses tab")
 
 // NormalizeM365Authorization validates an authorization before it is stored.
 func NormalizeM365Authorization(a M365Authorization) (M365Authorization, error) {
@@ -181,6 +123,7 @@ func (d *DB) DeleteM365Authorization(taskID int64) error {
 type M365Collection struct {
 	ID          int64           `json:"id"`
 	TaskID      int64           `json:"task_id"`
+	AccessID    int64           `json:"access_id"`
 	UPN         string          `json:"upn"`
 	From        time.Time       `json:"from"`
 	To          time.Time       `json:"to"`
@@ -200,9 +143,9 @@ func (d *DB) CreateM365Collection(c M365Collection) (M365Collection, error) {
 	src, _ := json.Marshal(c.Sources)
 	c.Status = M365CollectionRunning
 	err := d.QueryRow(`
-INSERT INTO task_m365_collections(task_id, upn, date_from, date_to, sources, requested_by, status)
-VALUES ($1, $2, $3, $4, ARRAY(SELECT jsonb_array_elements_text($5::jsonb)), $6, 'running')
-RETURNING id, started_at`, c.TaskID, c.UPN, c.From.UTC(), c.To.UTC(), string(src), c.RequestedBy).
+INSERT INTO task_m365_collections(task_id, access_id, upn, date_from, date_to, sources, requested_by, status)
+VALUES ($1, NULLIF($7, 0), $2, $3, $4, ARRAY(SELECT jsonb_array_elements_text($5::jsonb)), $6, 'running')
+RETURNING id, started_at`, c.TaskID, c.UPN, c.From.UTC(), c.To.UTC(), string(src), c.RequestedBy, c.AccessID).
 		Scan(&c.ID, &c.StartedAt)
 	return c, err
 }
@@ -245,13 +188,13 @@ WHERE status = 'running'`)
 	return res.RowsAffected()
 }
 
-const m365CollectionCols = `id, task_id, upn, date_from, date_to, array_to_json(sources)::text, requested_by, status, dir, progress,
+const m365CollectionCols = `id, task_id, COALESCE(access_id, 0), upn, date_from, date_to, array_to_json(sources)::text, requested_by, status, dir, progress,
 COALESCE(manifest::text, ''), error, started_at, finished_at`
 
 func scanM365Collection(sc interface{ Scan(...any) error }) (M365Collection, error) {
 	var c M365Collection
 	var src, manifest string
-	err := sc.Scan(&c.ID, &c.TaskID, &c.UPN, &c.From, &c.To, &src, &c.RequestedBy, &c.Status, &c.Dir, &c.Progress,
+	err := sc.Scan(&c.ID, &c.TaskID, &c.AccessID, &c.UPN, &c.From, &c.To, &src, &c.RequestedBy, &c.Status, &c.Dir, &c.Progress,
 		&manifest, &c.Error, &c.StartedAt, &c.FinishedAt)
 	if err != nil {
 		return c, err

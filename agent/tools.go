@@ -2984,7 +2984,7 @@ func (t *ToolSet) PlannerTools() []actool.CoreTool {
 		// operator, answered asynchronously.
 		t.requestAccess(), t.askCaseQuestion(), t.listOperatorRequests(),
 		// Microsoft 365 collection (DFIRIA): read-only, inside the task's authorization.
-		t.m365Collect(), t.m365CollectionStatus(),
+		t.listAccesses(), t.m365Collect(), t.m365CollectionStatus(),
 	}
 }
 

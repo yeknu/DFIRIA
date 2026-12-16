@@ -1,7 +1,6 @@
 package db
 
 import (
-	"encoding/base64"
 	"errors"
 	"strings"
 	"testing"
@@ -121,37 +120,5 @@ func TestM365AuthorizationAndCollections(t *testing.T) {
 	}
 	if _, err := d.M365AuthorizationFor(task.ID); !errors.Is(err, ErrM365NotAuthorized) {
 		t.Fatal("authorization not deleted")
-	}
-}
-
-func TestM365PrivateKeyIsEncryptedAtRest(t *testing.T) {
-	d, _, _ := testSetup(t)
-	t.Cleanup(func() { d.Close() })
-	t.Setenv(secretKeyEnv, base64.StdEncoding.EncodeToString(testSecretKey))
-	if err := d.InitSecrets(t.TempDir()); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = d.DeleteM365Config() })
-	const key = "-----BEGIN PRIVATE KEY-----\nMIIfake\n-----END PRIVATE KEY-----"
-	if err := d.SaveM365Config("11111111-2222-3333-4444-555555555555", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "CERT", key); err != nil {
-		t.Fatal(err)
-	}
-	var raw string
-	if err := d.QueryRow(`SELECT value FROM settings WHERE key=$1`, SettingM365PrivateKey).Scan(&raw); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.HasPrefix(raw, secretPrefix) || strings.Contains(raw, "MIIfake") {
-		t.Fatalf("private key stored in clear: %q", raw)
-	}
-	// An empty key on save keeps the stored one.
-	if err := d.SaveM365Config("11111111-2222-3333-4444-555555555555", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "CERT2", ""); err != nil {
-		t.Fatal(err)
-	}
-	c, err := d.M365Credentials()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if c.KeyPEM != key || !c.KeySet || c.CertPEM != "CERT2" {
-		t.Fatalf("credentials: key kept=%v set=%v cert=%q", c.KeyPEM == key, c.KeySet, c.CertPEM)
 	}
 }

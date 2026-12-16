@@ -863,10 +863,21 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/tasks/{id}/operator-requests/{rid}/resolve", s.resolveOperatorRequest)
 	mux.HandleFunc("DELETE /api/tasks/{id}/operator-requests/{rid}", s.deleteOperatorRequest)
 	// Microsoft 365 connector (DFIRIA)
-	mux.HandleFunc("GET /api/m365/config", s.getM365Config)
-	mux.HandleFunc("PUT /api/m365/config", s.putM365Config)
-	mux.HandleFunc("DELETE /api/m365/config", s.deleteM365Config)
-	mux.HandleFunc("POST /api/m365/test", s.testM365Config)
+	// Clients and accesses (DFIRIA)
+	mux.HandleFunc("GET /api/clients", s.listClients)
+	mux.HandleFunc("POST /api/clients", s.createClient)
+	mux.HandleFunc("PUT /api/clients/{cid}", s.updateClient)
+	mux.HandleFunc("GET /api/access-templates", s.listAccessTemplates)
+	mux.HandleFunc("GET /api/accesses", s.listAccesses)
+	mux.HandleFunc("POST /api/accesses", s.createAccess)
+	mux.HandleFunc("PUT /api/accesses/{aid}", s.updateAccess)
+	mux.HandleFunc("DELETE /api/accesses/{aid}", s.deleteAccess)
+	mux.HandleFunc("POST /api/accesses/{aid}/test", s.testAccess)
+	mux.HandleFunc("GET /api/accesses/{aid}/usage", s.accessUsage)
+	mux.HandleFunc("GET /api/tasks/{id}/client", s.getTaskClient)
+	mux.HandleFunc("PUT /api/tasks/{id}/client", s.setTaskClientHandler)
+	mux.HandleFunc("POST /api/tasks/{id}/accesses", s.grantTaskAccessHandler)
+	mux.HandleFunc("DELETE /api/tasks/{id}/accesses/{aid}", s.revokeTaskAccessHandler)
 	mux.HandleFunc("GET /api/tasks/{id}/m365/authorization", s.getM365Authorization)
 	mux.HandleFunc("PUT /api/tasks/{id}/m365/authorization", s.putM365Authorization)
 	mux.HandleFunc("DELETE /api/tasks/{id}/m365/authorization", s.deleteM365Authorization)
@@ -1878,6 +1889,11 @@ type createTaskReq struct {
 	// Credentials: test accounts declared at creation (#3). An empty password means
 	// "agent generates": the agent registers that account and records it back.
 	Credentials []taskCredentialReq `json:"credentials,omitempty"`
+	// DFIRIA: the client the investigation is for, and which of that client's
+	// accesses its agents may use. A task with a client must name LLM profiles
+	// approved for the client's data.
+	ClientID  *int64  `json:"client_id,omitempty"`
+	AccessIDs []int64 `json:"access_ids,omitempty"`
 }
 
 type taskCredentialReq struct {
@@ -1901,6 +1917,22 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.validateTaskProfileIDs(req.LLMProfileIDs); err != nil {
 		writeErr(w, 400, err.Error())
+		return
+	}
+	if req.ClientID != nil {
+		if err := s.checkClientModelsForProfiles(*req.ClientID, req.LLMProfileIDs); err != nil {
+			writeErr(w, 400, err.Error())
+			return
+		}
+		for _, aid := range req.AccessIDs {
+			a, err := s.m.PG().AccessByID(aid)
+			if err != nil || a.ClientID != *req.ClientID {
+				writeErr(w, 400, fmt.Sprintf("access #%d does not belong to the selected client", aid))
+				return
+			}
+		}
+	} else if len(req.AccessIDs) > 0 {
+		writeErr(w, 400, "accesses can only be granted to a task assigned to a client")
 		return
 	}
 	if err := goalGateCheck(req.Goal); err != nil {
@@ -1980,6 +2012,22 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	// DFIRIA: client and accesses land before the task starts, so the first
+	// round already sees them (and the model policy applies from the start).
+	if req.ClientID != nil {
+		taskNum, _ := strconv.ParseInt(t.ID, 10, 64)
+		if err := s.m.PG().SetTaskClient(taskNum, req.ClientID); err != nil {
+			writeErr(w, 400, "assign client: "+err.Error())
+			return
+		}
+		for _, aid := range req.AccessIDs {
+			if err := s.m.PG().GrantTaskAccess(taskNum, aid); err != nil {
+				writeErr(w, 400, fmt.Sprintf("grant access #%d: %v", aid, err))
+				return
+			}
+			s.m.PG().RecordAccessUse(aid, *req.ClientID, taskNum, "operator", "grant", true, "at task creation")
+		}
+	}
 	// Shared post-create flow (seed + seed intent + background goal decomposition + engine.Run), reusing the same launchTask as spawn_task.
 	// launchTask is async internally and never blocks the UI — goal decomposition visibly proceeds in the background.
 	s.launchTask(t, req.Description+" "+req.Goal, req.SeedFirstIntent != nil && *req.SeedFirstIntent)
@@ -2021,6 +2069,19 @@ func (s *Server) updateTaskLLMProfiles(w http.ResponseWriter, r *http.Request) {
 	if err := s.validateTaskProfileIDs(req.LLMProfileIDs); err != nil {
 		writeErr(w, 400, err.Error())
 		return
+	}
+	// DFIRIA: a client's task may only switch to models approved for that client.
+	if taskNum, err := strconv.ParseInt(t.ID, 10, 64); err == nil {
+		if client, err := s.m.PG().TaskClient(taskNum); err == nil {
+			if len(req.LLMProfileIDs) == 0 {
+				writeErr(w, 400, fmt.Sprintf("a task of client %s must keep an explicit chain of approved LLM profiles", client.Name))
+				return
+			}
+			if err := client.CheckClientModels(req.LLMProfileIDs); err != nil {
+				writeErr(w, 400, err.Error())
+				return
+			}
+		}
 	}
 	active := int64(0)
 	if req.ActiveLLMProfileID != nil {
@@ -4582,6 +4643,10 @@ var (
 // one it answers with the rule handler and returns mode "rule" and the reply.
 // It fails with errTaskChatDeleting or errTaskChatBusy.
 func (s *Server) startTaskChat(t *Task, turn taskChatTurn) (mode, reply string, err error) {
+	// DFIRIA: the main agent of a client's task also runs on approved models only.
+	if err := s.checkClientModelsForTask(t, nil); err != nil {
+		return "", "", err
+	}
 	agentMessage := turn.AgentMessage
 	if agentMessage == "" {
 		agentMessage = turn.Message

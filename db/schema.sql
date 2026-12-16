@@ -1718,3 +1718,59 @@ CREATE TABLE IF NOT EXISTS task_m365_collections (
     finished_at  TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_task_m365_collections_task ON task_m365_collections(task_id, id);
+
+-- =====================================================================
+-- DFIRIA: clients and their accesses. A client is a company row; a task's
+-- client is tasks.company_id. Every access belongs to exactly one client and
+-- can only be granted to tasks of that client: task_client_accesses carries
+-- the client id and both foreign keys pin it (the task's and the access's).
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS domains TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS allowed_llm_profile_ids BIGINT[] NOT NULL DEFAULT '{}';
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS notes TEXT NOT NULL DEFAULT '';
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_tasks_id_company') THEN
+        ALTER TABLE tasks ADD CONSTRAINT uq_tasks_id_company UNIQUE (id, company_id);
+    END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS client_accesses (
+    id               BIGSERIAL PRIMARY KEY,
+    company_id       BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    type             TEXT NOT NULL,
+    name             TEXT NOT NULL,
+    description      TEXT NOT NULL DEFAULT '',
+    config           JSONB NOT NULL DEFAULT '{}',
+    secret           TEXT NOT NULL DEFAULT '',      -- sealed JSON object of the template's secret fields
+    enabled          BOOLEAN NOT NULL DEFAULT true,
+    last_test_at     TIMESTAMPTZ,
+    last_test_ok     BOOLEAN,
+    last_test_error  TEXT NOT NULL DEFAULT '',
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (company_id, name),
+    UNIQUE (id, company_id)
+);
+DROP TRIGGER IF EXISTS trg_client_accesses_upd ON client_accesses;
+CREATE TRIGGER trg_client_accesses_upd BEFORE UPDATE ON client_accesses
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TABLE IF NOT EXISTS task_client_accesses (
+    task_id    BIGINT NOT NULL,
+    access_id  BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    granted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (task_id, access_id),
+    FOREIGN KEY (task_id, company_id) REFERENCES tasks(id, company_id) ON DELETE CASCADE,
+    FOREIGN KEY (access_id, company_id) REFERENCES client_accesses(id, company_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS client_access_usage (
+    id         BIGSERIAL PRIMARY KEY,
+    access_id  BIGINT REFERENCES client_accesses(id) ON DELETE SET NULL,
+    company_id BIGINT,
+    task_id    BIGINT,
+    actor      TEXT NOT NULL DEFAULT '',
+    action     TEXT NOT NULL,
+    ok         BOOLEAN NOT NULL,
+    detail     TEXT NOT NULL DEFAULT '',
+    at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_client_access_usage_access ON client_access_usage(access_id, id);
+ALTER TABLE task_m365_collections ADD COLUMN IF NOT EXISTS access_id BIGINT REFERENCES client_accesses(id) ON DELETE SET NULL;

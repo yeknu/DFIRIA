@@ -48,6 +48,7 @@ import { toast } from "sonner";
 import { AssetInterceptRulesEditor } from "@/components/asset-intercept-rules-editor";
 import { StatusBadge } from "@/components/status-badge";
 import { TablePagination } from "@/components/table-pagination";
+import { TaskClientPicker } from "@/components/task-client-picker";
 import { TaskLLMProfileChain } from "@/components/task-llm-profile-chain";
 import { TaskTemplateControls } from "@/components/task-template-controls";
 import {
@@ -3240,6 +3241,8 @@ function CreateTaskSheet({
   const [coverageEnabled, setCoverageEnabled] = React.useState(true); // asset coverage feature; on by default. Off = no coverage computed/displayed, no scope accumulation, scope-related tools hidden (company links unaffected)
   const [interceptRules, setInterceptRules] = React.useState<AssetInterceptRuleInput[]>([]); // task-level asset intercept rules (this task only, never entering the global table)
   const [credentials, setCredentials] = React.useState<TaskCredentialInput[]>([]); // test accounts declared at creation (#3); an empty password = the agent registers that account and records it
+  const [clientID, setClientID] = React.useState<number | undefined>(undefined); // DFIRIA: client of the investigation
+  const [accessIDs, setAccessIDs] = React.useState<number[]>([]); // DFIRIA: accesses of that client the agents may use
   // Method 1, file upload: files are staged under drafts/<draftId>/uploads/ before the task is created, and their absolute paths are appended to the description.
   const [uploading, setUploading] = React.useState(false);
   const [uploadCount, setUploadCount] = React.useState(0);
@@ -3318,6 +3321,8 @@ function CreateTaskSheet({
             note: c.note?.trim() ?? "",
           }))
           .filter((c) => c.domain !== "" && c.username !== ""),
+        clientId: clientID,
+        accessIds: accessIDs,
       });
       toast.success(t("Task created"));
       setName("");
@@ -3335,6 +3340,8 @@ function CreateTaskSheet({
       setCoverageEnabled(true);
       setInterceptRules([]);
       setCredentials([]);
+      setClientID(undefined);
+      setAccessIDs([]);
       setUploadCount(0);
       draftIdRef.current = "";
       setOpen(false);
@@ -3385,6 +3392,23 @@ function CreateTaskSheet({
               }}
               portalContainer={sheetContentRef}
             />
+            <Field>
+              <FieldLabel htmlFor="task-client">{t("Client and accesses")}</FieldLabel>
+              <TaskClientPicker
+                clientId={clientID}
+                accessIds={accessIDs}
+                profiles={profiles}
+                onChange={(c, a) => {
+                  setClientID(c);
+                  setAccessIDs(a);
+                }}
+              />
+              <FieldDescription>
+                {t(
+                  "The agents can only use the accesses checked here, all of the same client. Real client data must run on a model approved for that client.",
+                )}
+              </FieldDescription>
+            </Field>
             <div className="grid gap-2">
               <Label htmlFor="name">{t("Name (optional)")}</Label>
               <Input

@@ -78,16 +78,27 @@ most. If the case may need older data, export it from the Entra portal now.
 
 ## Set-up in DFIRIA
 
-1. **Settings → Microsoft 365**: paste the tenant ID, client ID, the
-   certificate (PEM) and the private key (PEM, unencrypted). The key is
-   stored encrypted and never shown again. *Test connection* requests a token.
-2. **Task → Microsoft 365 tab**: record the authorization before anything is
-   collected: who authorized it (e.g. the client's Legal or HR), the legal
-   basis or reference, the custodian accounts and the date range. The
-   connector refuses accounts and dates outside it.
-3. The agents use `m365_collect` and `m365_collection_status`; you can also
-   start a collection from the same tab. Results land in
-   `evidence/m365/<collection>/` of the task, read-only for the agents.
+1. **Clients and accesses**: create the client (or select it), record its
+   domains (e.g. `contoso.com`) and the LLM profiles approved for its data.
+   The connector refuses accounts outside the client's domains, and the
+   client's tasks only run on approved models.
+2. **New access → Microsoft 365** for that client: paste the tenant ID, client
+   ID, the certificate (PEM) and the private key (PEM, unencrypted). The key
+   is stored encrypted and never shown again. *Test connection* requests a
+   token. A client can have several Microsoft 365 accesses (several tenants);
+   an access belongs to one client only.
+3. **New task**: choose the client and tick the accesses its agents may use
+   (they can also be granted later on the task's **Accesses** tab). Only that
+   client's accesses are offered, and the server refuses any other.
+4. **Task → Accesses tab → Microsoft 365**: record the authorization before
+   anything is collected: who authorized it (e.g. the client's Legal or HR),
+   the legal basis or reference, the custodian accounts (in the client's
+   domains) and the date range. The connector refuses accounts and dates
+   outside it.
+5. The agents use `list_accesses`, `m365_collect` and
+   `m365_collection_status`; you can also start a collection from the same
+   tab. Results land in `evidence/m365/<collection>/` of the task, read-only
+   for the agents. Every use of an access is recorded in its usage log.
 
 ## Privacy and proportionality
 

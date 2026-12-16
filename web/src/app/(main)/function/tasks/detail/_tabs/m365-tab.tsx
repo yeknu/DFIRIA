@@ -10,11 +10,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/i18n";
 import { api } from "@/lib/api";
 import { setVisibleInterval } from "@/lib/polling";
-import { M365_SOURCES, type M365Authorization, type M365Collection } from "@/lib/types";
+import { type ClientAccess, M365_SOURCES, type M365Authorization, type M365Collection } from "@/lib/types";
 
 const SOURCE_LABELS: Record<string, string> = {
   audit: t("Purview audit (files, sharing, mail, rules)"),
@@ -33,7 +34,8 @@ function day(s: string) {
 // Microsoft 365 tab (DFIRIA): the operator records the authorization (who
 // authorized it, custodians, date range) that bounds every collection, can start
 // one, and follows the collections the agents or the operator started.
-export function M365Tab({ taskId }: { taskId: string }) {
+export function M365Tab({ taskId, accesses }: { taskId: string; accesses: ClientAccess[] }) {
+  const [accessId, setAccessId] = React.useState<number>(accesses[0]?.id ?? 0);
   const [auth, setAuth] = React.useState<M365Authorization | null | undefined>(undefined);
   const [collections, setCollections] = React.useState<M365Collection[]>([]);
   const [custodians, setCustodians] = React.useState("");
@@ -123,7 +125,7 @@ export function M365Tab({ taskId }: { taskId: string }) {
   async function start() {
     setBusy(true);
     try {
-      await api.startM365Collection(taskId, { upn, from: cFrom, to: cTo, sources });
+      await api.startM365Collection(taskId, { access_id: accessId, upn, from: cFrom, to: cTo, sources });
       toast.success(t("Collection started"));
       load();
     } catch (e) {
@@ -205,6 +207,23 @@ export function M365Tab({ taskId }: { taskId: string }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
+          {accesses.length > 1 && (
+            <div className="space-y-1.5">
+              <Label>{t("Access")}</Label>
+              <Select value={String(accessId)} onValueChange={(v) => setAccessId(Number(v))}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {accesses.map((a) => (
+                    <SelectItem key={a.id} value={String(a.id)}>
+                      {a.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="m365-upn">{t("Account")}</Label>
             <Input id="m365-upn" value={upn} onChange={(e) => setUpn(e.target.value)} disabled={!auth} />
@@ -240,7 +259,11 @@ export function M365Tab({ taskId }: { taskId: string }) {
               </div>
             ))}
           </div>
-          <Button size="sm" onClick={start} disabled={busy || !auth || !upn || !cFrom || !cTo || sources.length === 0}>
+          <Button
+            size="sm"
+            onClick={start}
+            disabled={busy || !auth || !accessId || !upn || !cFrom || !cTo || sources.length === 0}
+          >
             {t("Start collection")}
           </Button>
         </CardContent>

@@ -136,6 +136,10 @@ func (s *Server) admitTaskWhen(t *Task, mode string, requirePaused, blockTimeout
 	if t == nil {
 		return false, fmt.Errorf("task not found")
 	}
+	// DFIRIA: a client's task only runs on models approved for that client.
+	if err := s.checkClientModelsForTask(t, nil); err != nil {
+		return false, err
+	}
 	if mode != "bootstrap" {
 		mode = "resume"
 	}

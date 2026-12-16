@@ -59,98 +59,6 @@ func (s *Server) m365Ready(w http.ResponseWriter) bool {
 	return true
 }
 
-type m365ConfigView struct {
-	TenantID    string                `json:"tenant_id"`
-	ClientID    string                `json:"client_id"`
-	Certificate *m365.CertificateInfo `json:"certificate,omitempty"`
-	KeySet      bool                  `json:"private_key_set"`
-	Configured  bool                  `json:"configured"`
-}
-
-func (s *Server) getM365Config(w http.ResponseWriter, _ *http.Request) {
-	if !s.m365Ready(w) {
-		return
-	}
-	cfg, err := s.m.PG().M365Credentials()
-	if err != nil {
-		writeErr(w, 500, err.Error())
-		return
-	}
-	v := m365ConfigView{TenantID: cfg.TenantID, ClientID: cfg.ClientID, KeySet: cfg.KeySet}
-	if cfg.CertPEM != "" {
-		if info, err := m365.DescribeCertificate(cfg.CertPEM); err == nil {
-			v.Certificate = &info
-		}
-	}
-	v.Configured = v.TenantID != "" && v.ClientID != "" && v.Certificate != nil && v.KeySet
-	writeJSON(w, 200, v)
-}
-
-func (s *Server) putM365Config(w http.ResponseWriter, r *http.Request) {
-	if !s.m365Ready(w) {
-		return
-	}
-	var body struct {
-		TenantID    string `json:"tenant_id"`
-		ClientID    string `json:"client_id"`
-		Certificate string `json:"certificate"`
-		PrivateKey  string `json:"private_key"`
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&body); err != nil {
-		writeErr(w, 400, "bad json: "+err.Error())
-		return
-	}
-	cur, err := s.m.PG().M365Credentials()
-	if err != nil {
-		writeErr(w, 500, err.Error())
-		return
-	}
-	key := body.PrivateKey
-	if strings.TrimSpace(key) == "" {
-		key = cur.KeyPEM // keep the stored key
-	}
-	cert := body.Certificate
-	if strings.TrimSpace(cert) == "" {
-		cert = cur.CertPEM // keep the stored certificate
-	}
-	// Validate the whole set before storing anything.
-	if _, err := m365.ParseCredentials(m365.Credentials{
-		TenantID: body.TenantID, ClientID: body.ClientID, CertPEM: cert, KeyPEM: key,
-	}); err != nil {
-		writeErr(w, 400, err.Error())
-		return
-	}
-	if err := s.m.PG().SaveM365Config(body.TenantID, body.ClientID, cert, body.PrivateKey); err != nil {
-		writeErr(w, 500, err.Error())
-		return
-	}
-	s.getM365Config(w, r)
-}
-
-func (s *Server) deleteM365Config(w http.ResponseWriter, _ *http.Request) {
-	if !s.m365Ready(w) {
-		return
-	}
-	if err := s.m.PG().DeleteM365Config(); err != nil {
-		writeErr(w, 500, err.Error())
-		return
-	}
-	writeJSON(w, 200, map[string]any{"ok": true})
-}
-
-func (s *Server) testM365Config(w http.ResponseWriter, r *http.Request) {
-	if !s.m365Ready(w) {
-		return
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-	defer cancel()
-	if err := s.m365.Test(ctx); err != nil {
-		writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error()})
-		return
-	}
-	writeJSON(w, 200, map[string]any{"ok": true})
-}
-
 func (s *Server) getM365Authorization(w http.ResponseWriter, r *http.Request) {
 	id, ok := s.taskCredentialTaskID(w, r)
 	if !ok || !s.m365Ready(w) {
@@ -189,6 +97,22 @@ func (s *Server) putM365Authorization(w http.ResponseWriter, r *http.Request) {
 	if err := errors.Join(err1, err2); err != nil {
 		writeErr(w, 400, err.Error())
 		return
+	}
+	// The custodians must belong to the task's client: its domains.
+	client, err := s.m.PG().TaskClient(id)
+	if err != nil {
+		writeErr(w, 400, err.Error())
+		return
+	}
+	if len(client.Domains) == 0 {
+		writeErr(w, 400, fmt.Sprintf("client %s has no domains recorded: add them on the Accesses page first", client.Name))
+		return
+	}
+	for _, c := range body.Custodians {
+		if c = strings.TrimSpace(c); c != "" && !client.ClientOwnsDomain(db.DomainOf(c)) {
+			writeErr(w, 400, fmt.Sprintf("%s is not in a domain of client %s (%s)", c, client.Name, strings.Join(client.Domains, ", ")))
+			return
+		}
 	}
 	a, err := s.m.PG().SetM365Authorization(db.M365Authorization{
 		TaskID: id, Custodians: body.Custodians, From: from, To: to,
@@ -238,10 +162,11 @@ func (s *Server) startM365Collection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		UPN     string   `json:"upn"`
-		From    string   `json:"from"`
-		To      string   `json:"to"`
-		Sources []string `json:"sources"`
+		AccessID int64    `json:"access_id"`
+		UPN      string   `json:"upn"`
+		From     string   `json:"from"`
+		To       string   `json:"to"`
+		Sources  []string `json:"sources"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&body); err != nil {
 		writeErr(w, 400, "bad json: "+err.Error())
@@ -253,7 +178,7 @@ func (s *Server) startM365Collection(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
-	c, err := s.m365.Start(id, m365.Request{UPN: body.UPN, From: from, To: to, Sources: body.Sources}, "operator")
+	c, err := s.m365.Start(id, body.AccessID, m365.Request{UPN: body.UPN, From: from, To: to, Sources: body.Sources}, "operator")
 	if err != nil {
 		writeErr(w, 400, err.Error())
 		return
